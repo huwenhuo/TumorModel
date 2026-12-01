@@ -465,7 +465,7 @@
 
 .tm_drug_public_methods <- list(
 
-  #' Return the Shared Drug Catalog
+  #' @description Return the Shared Drug Catalog
   drugs = function() {
     con <- private$connect()
     on.exit(DBI::dbDisconnect(con), add = TRUE)
@@ -492,7 +492,7 @@
   },
 
 
-  #' Add a Drug to the Shared Catalog
+  #' @description Add a Drug to the Shared Catalog
   add_drug = function(
     drug,
     drug_type,
@@ -577,7 +577,7 @@
   },
 
 
-  #' Return Drug Products
+  #' @description Return Drug Products
   drug_products = function(drug = NULL) {
     con <- private$connect()
     on.exit(DBI::dbDisconnect(con), add = TRUE)
@@ -633,7 +633,7 @@
   },
 
 
-  #' Add a Product to the Shared Drug Catalog
+  #' @description Add a Product to the Shared Drug Catalog
   add_drug_product = function(
     drug,
     company_name,
@@ -755,7 +755,7 @@
   },
 
 
-  #' Return Drug Lots
+  #' @description Return Drug Lots
   drug_lots = function(drug = NULL) {
     con <- private$connect()
     on.exit(DBI::dbDisconnect(con), add = TRUE)
@@ -816,7 +816,7 @@
   },
 
 
-  #' Add a Drug Lot
+  #' @description Add a Drug Lot
   add_drug_lot = function(
     drug,
     company_name,
@@ -923,7 +923,7 @@
   },
 
 
-  #' Remove a Drug Lot
+  #' @description Remove a Drug Lot
   remove_drug_lot = function(
     drug,
     company_name,
@@ -974,7 +974,7 @@
   },
 
 
-  #' Return Reusable Treatment Definitions
+  #' @description Return Reusable Treatment Definitions
   treatments = function(
     treatment_name = NULL,
     drug = NULL
@@ -1067,7 +1067,7 @@
   },
 
 
-  #' Add a Reusable Treatment Definition
+  #' @description Add a Reusable Treatment Definition
   add_treatment = function(
     treatment_name,
     drug,
@@ -1193,7 +1193,7 @@
   },
 
 
-  #' Remove a Reusable Treatment Definition
+  #' @description Remove a Reusable Treatment Definition
   remove_treatment = function(treatment_name) {
     treatment_name <- .tm_text(
       treatment_name,

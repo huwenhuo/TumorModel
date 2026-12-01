@@ -80,7 +80,7 @@
 
   list(
 
-    #' Return the Central Treatment Group Catalog
+    #' @description Return the Central Treatment Group Catalog
     #'
     #' Treatment groups are shared by all experiments in the study.
     #'
@@ -109,7 +109,7 @@
       )
     },
 
-    #' Add a Treatment Group to the Central Catalog
+    #' @description Add a Treatment Group to the Central Catalog
     #'
     #' Treatment groups are shared by all experiments in the study. The
     #' current active experiment, when one is set, is recorded as
@@ -196,7 +196,7 @@
     },
 
 
-    #' Return Regimens for the Central Treatment Group Catalog
+    #' @description Return Regimens for the Central Treatment Group Catalog
     #'
     #' @param treatment_group Optional treatment-group name.
     #' @param user_id Accepted for backward compatibility; ignored.
@@ -281,7 +281,7 @@
     
       DBI::dbGetQuery(con, query)
     },
-    #' Add a Reusable Treatment to a Central Treatment Group
+    #' @description Add a Reusable Treatment to a Central Treatment Group
     #'
     #' @param treatment_group Group name in the central catalog.
     #' @param treatment_name Existing global treatment definition.
@@ -424,7 +424,7 @@
     },
 
 
-    #' Remove a Treatment from a Central Treatment Group
+    #' @description Remove a Treatment from a Central Treatment Group
     remove_treatment_from_group = function(
       treatment_group,
       treatment_name,
@@ -475,7 +475,7 @@
     },
 
 
-    #' Update a Central Treatment Group Regimen
+    #' @description Update a Central Treatment Group Regimen
     update_treatment_group_regimen = function(
       treatment_group,
       treatment_name,

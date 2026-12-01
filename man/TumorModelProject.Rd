@@ -51,6 +51,7 @@ Study data are stored in a SQLite database in the study folder.
     \item \href{#method-TumorModelProject-add_treatment_to_group}{\code{TumorModelProject$add_treatment_to_group()}}
     \item \href{#method-TumorModelProject-remove_treatment_from_group}{\code{TumorModelProject$remove_treatment_from_group()}}
     \item \href{#method-TumorModelProject-update_treatment_group_regimen}{\code{TumorModelProject$update_treatment_group_regimen()}}
+    \item \href{#method-TumorModelProject-prepare_treatment_dose_table}{\code{TumorModelProject$prepare_treatment_dose_table()}}
     \item \href{#method-TumorModelProject-drugs}{\code{TumorModelProject$drugs()}}
     \item \href{#method-TumorModelProject-add_drug}{\code{TumorModelProject$add_drug()}}
     \item \href{#method-TumorModelProject-drug_products}{\code{TumorModelProject$drug_products()}}
@@ -74,9 +75,11 @@ Study data are stored in a SQLite database in the study folder.
     \item \href{#method-TumorModelProject-import_doses}{\code{TumorModelProject$import_doses()}}
     \item \href{#method-TumorModelProject-data_tumor_plot}{\code{TumorModelProject$data_tumor_plot()}}
     \item \href{#method-TumorModelProject-plot_individual_tumors}{\code{TumorModelProject$plot_individual_tumors()}}
+    \item \href{#method-TumorModelProject-data_tumor_ttests}{\code{TumorModelProject$data_tumor_ttests()}}
     \item \href{#method-TumorModelProject-plot_tumor_groups}{\code{TumorModelProject$plot_tumor_groups()}}
     \item \href{#method-TumorModelProject-plot_tumor_groups_locf}{\code{TumorModelProject$plot_tumor_groups_locf()}}
     \item \href{#method-TumorModelProject-data_survival}{\code{TumorModelProject$data_survival()}}
+    \item \href{#method-TumorModelProject-data_logrank}{\code{TumorModelProject$data_logrank()}}
     \item \href{#method-TumorModelProject-plot_survival}{\code{TumorModelProject$plot_survival()}}
     \item \href{#method-TumorModelProject-initialize}{\code{TumorModelProject$new()}}
     \item \href{#method-TumorModelProject-project_info}{\code{TumorModelProject$project_info()}}
@@ -340,7 +343,8 @@ Study data are stored in a SQLite database in the study folder.
   length_mm,
   width_mm,
   notes = NULL,
-  user_id = .tm_default_user_id()
+  user_id = .tm_default_user_id(),
+  .con = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -486,8 +490,7 @@ Study data are stored in a SQLite database in the study folder.
     \preformatted{TumorModelProject$add_treatment_group(
   treatment_group,
   description = NULL,
-  notes = NULL,
-  user_id = .tm_default_user_id()
+  notes = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -557,6 +560,21 @@ Study data are stored in a SQLite database in the study folder.
   end_day = NULL,
   notes = NULL,
   user_id = .tm_default_user_id()
+)}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TumorModelProject-prepare_treatment_dose_table"></a>}}
+\if{latex}{\out{\hypertarget{method-TumorModelProject-prepare_treatment_dose_table}{}}}
+\subsection{\code{TumorModelProject$prepare_treatment_dose_table()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TumorModelProject$prepare_treatment_dose_table(
+  tx_batch,
+  administration_date,
+  notes = NA_character_
 )}
     \if{html}{\out{</div>}}
   }
@@ -749,7 +767,8 @@ Study data are stored in a SQLite database in the study folder.
   assignment_date = treatment_start_date,
   treatment_end_date = NULL,
   notes = NULL,
-  user_id = .tm_default_user_id()
+  user_id = .tm_default_user_id(),
+  .con = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -810,7 +829,8 @@ Study data are stored in a SQLite database in the study folder.
   route = NULL,
   volume_ul = NULL,
   notes = NULL,
-  user_id = .tm_default_user_id()
+  user_id = .tm_default_user_id(),
+  .con = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -954,6 +974,23 @@ Study data are stored in a SQLite database in the study folder.
 }
 
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TumorModelProject-data_tumor_ttests"></a>}}
+\if{latex}{\out{\hypertarget{method-TumorModelProject-data_tumor_ttests}{}}}
+\subsection{\code{TumorModelProject$data_tumor_ttests()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TumorModelProject$data_tumor_ttests(
+  study_start_date,
+  control_group,
+  treatment_order = NULL,
+  exclude_animal_ids = NULL,
+  cap_volume_mm3 = 1000
+)}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-TumorModelProject-plot_tumor_groups"></a>}}
 \if{latex}{\out{\hypertarget{method-TumorModelProject-plot_tumor_groups}{}}}
 \subsection{\code{TumorModelProject$plot_tumor_groups()}}{
@@ -966,7 +1003,9 @@ Study data are stored in a SQLite database in the study folder.
   cap_volume_mm3 = 1000,
   summary = c("mean", "median"),
   error_bar = c("sem", "sd", "none"),
-  show_individuals = FALSE
+  show_individuals = FALSE,
+  control_group = NULL,
+  show_pvalues = FALSE
 )}
     \if{html}{\out{</div>}}
   }
@@ -1011,6 +1050,23 @@ Study data are stored in a SQLite database in the study folder.
 }
 
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TumorModelProject-data_logrank"></a>}}
+\if{latex}{\out{\hypertarget{method-TumorModelProject-data_logrank}{}}}
+\subsection{\code{TumorModelProject$data_logrank()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TumorModelProject$data_logrank(
+  study_start_date,
+  censor_date,
+  control_group,
+  treatment_order = NULL,
+  exclude_animal_ids = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-TumorModelProject-plot_survival"></a>}}
 \if{latex}{\out{\hypertarget{method-TumorModelProject-plot_survival}{}}}
 \subsection{\code{TumorModelProject$plot_survival()}}{
@@ -1023,7 +1079,9 @@ Study data are stored in a SQLite database in the study folder.
   exclude_animal_ids = NULL,
   show_censor_marks = TRUE,
   show_end_labels = TRUE,
-  end_label_offset_days = NULL
+  end_label_offset_days = NULL,
+  control_group = NULL,
+  show_logrank = FALSE
 )}
     \if{html}{\out{</div>}}
   }
@@ -1033,6 +1091,7 @@ Study data are stored in a SQLite database in the study folder.
 \if{html}{\out{<a id="method-TumorModelProject-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-TumorModelProject-initialize}{}}}
 \subsection{\code{TumorModelProject$new()}}{
+  Initialize a Tumor Model Project
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TumorModelProject$new(path)}
@@ -1047,7 +1106,6 @@ Study data are stored in a SQLite database in the study folder.
   }
   \subsection{Returns}{
     A newly initialized \code{TumorModelProject} object.
-Return Project Metadata
   }
 }
 
@@ -1055,6 +1113,7 @@ Return Project Metadata
 \if{html}{\out{<a id="method-TumorModelProject-project_info"></a>}}
 \if{latex}{\out{\hypertarget{method-TumorModelProject-project_info}{}}}
 \subsection{\code{TumorModelProject$project_info()}}{
+  Return Project Metadata
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TumorModelProject$project_info()}
@@ -1062,7 +1121,6 @@ Return Project Metadata
   }
   \subsection{Returns}{
     A one-row data frame containing project metadata.
-Return Model Setup
   }
 }
 
@@ -1070,6 +1128,7 @@ Return Model Setup
 \if{html}{\out{<a id="method-TumorModelProject-model_setup"></a>}}
 \if{latex}{\out{\hypertarget{method-TumorModelProject-model_setup}{}}}
 \subsection{\code{TumorModelProject$model_setup()}}{
+  Return Model Setup
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TumorModelProject$model_setup()}
@@ -1078,9 +1137,6 @@ Return Model Setup
   \subsection{Returns}{
     A one-row data frame containing tumor-model setup metadata,
 or an empty data frame if setup has not been saved.
-Save Tumor Model Setup Metadata
-
-Replaces the stored model-setup values with the supplied values.
   }
 }
 
@@ -1088,6 +1144,9 @@ Replaces the stored model-setup values with the supplied values.
 \if{html}{\out{<a id="method-TumorModelProject-set_model_setup"></a>}}
 \if{latex}{\out{\hypertarget{method-TumorModelProject-set_model_setup}{}}}
 \subsection{\code{TumorModelProject$set_model_setup()}}{
+  Save Tumor Model Setup Metadata
+
+Replaces the stored model-setup values with the supplied values.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TumorModelProject$set_model_setup(
@@ -1130,7 +1189,6 @@ Replaces the stored model-setup values with the supplied values.
   }
   \subsection{Returns}{
     Invisibly, the current \link{TumorModelProject} object.
-Print a Tumor Model Project Summary
   }
 }
 
@@ -1138,6 +1196,7 @@ Print a Tumor Model Project Summary
 \if{html}{\out{<a id="method-TumorModelProject-print"></a>}}
 \if{latex}{\out{\hypertarget{method-TumorModelProject-print}{}}}
 \subsection{\code{TumorModelProject$print()}}{
+  Print a Tumor Model Project Summary
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TumorModelProject$print(...)}

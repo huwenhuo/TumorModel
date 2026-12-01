@@ -1533,7 +1533,7 @@
 
 .tm_plot_public_methods <- list(
 
-  #' Return individual tumor-measurement data prepared for plotting
+  #' @description Return individual tumor-measurement data prepared for plotting
   data_tumor_plot = function(
     study_start_date,
     treatment_order = NULL,
@@ -1550,7 +1550,7 @@
   },
 
 
-  #' Plot Individual Tumor Growth Trajectories
+  #' @description Plot Individual Tumor Growth Trajectories
   #'
   #' Plots each tumor trajectory from the active experiment. By default, tumor
   #' trajectories are faceted by treatment. Set `facet_by` to another column
@@ -1847,7 +1847,7 @@
     p
   },
 
-  #' Welch T-Test P-Values for Tumor Volume Versus a Control Group
+  #' @description Welch T-Test P-Values for Tumor Volume Versus a Control Group
   #'
   #' Compares each treatment's tumor volume against `control_group` with a
   #' Welch two-sample t-test at the latest study day on which every group
@@ -1890,7 +1890,7 @@
     )
   },
 
-  #' Plot Group-Level Tumor Growth Curves
+  #' @description Plot Group-Level Tumor Growth Curves
   #'
   #' Summarizes tumor volumes in the active experiment by treatment and study
   #' day. The plot can display either the mean or median tumor volume, with
@@ -2087,7 +2087,7 @@
     p
   },
 
-  #' Plot Group-Level Tumor Growth Curves Using LOCF
+  #' @description Plot Group-Level Tumor Growth Curves Using LOCF
   #'
   #' Creates a sensitivity plot using last observation carried forward (LOCF).
   #' For selected animals, the final observed tumor-volume measurement is
@@ -2308,7 +2308,7 @@
     p
   }, 
 
-  #' Return Active-Experiment Survival Data
+  #' @description Return Active-Experiment Survival Data
   #'
   #' Creates one row per animal enrolled in the active experiment.
   #' Animals with a killed date on or before `censor_date` are events;
@@ -2336,7 +2336,7 @@
   },
 
 
-  #' Pairwise Log-Rank P-Values Versus a Control Group
+  #' @description Pairwise Log-Rank P-Values Versus a Control Group
   #'
   #' Computes the two-sample log-rank (Mantel-Cox) test of every treatment
   #' group against `control_group` using the same survival data as
@@ -2378,7 +2378,7 @@
   },
 
 
-  #' Plot Kaplan-Meier Time to Euthanasia by Treatment
+  #' @description Plot Kaplan-Meier Time to Euthanasia by Treatment
   #'
   #' Generates a Kaplan-Meier plot for animals in the active experiment.
   #' A recorded killed date on or before `censor_date` is treated as an

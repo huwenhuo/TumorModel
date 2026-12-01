@@ -14,7 +14,7 @@
 
 .tm_import_public_methods <- list(
 
-  #' Read tumor measurements and animal assignments from a study Excel workbook
+  #' @description Read tumor measurements and animal assignments from a study Excel workbook
   #'
   #' Reads a wide-format Excel worksheet containing animal identifiers, cage
   #' identifiers, repeated tumor-measurement blocks, and optional treatment or
@@ -901,7 +901,7 @@
       )
     },
 
-  #' Import Treatment-Group Assignments into the Active Experiment
+  #' @description Import Treatment-Group Assignments into the Active Experiment
   #'
   #' @param csv_file Optional CSV allocation file.
   #' @param allocation Optional in-memory allocation data frame.
@@ -1452,7 +1452,7 @@
   },
 
 
-  #' Prepare Scheduled Dose Records for Review
+  #' @description Prepare Scheduled Dose Records for Review
   #'
   #' This method prepares records but does not write them. Use
   #' `record_prepared_doses(..., confirm = TRUE)` after review.
@@ -1772,7 +1772,7 @@
   },
 
 
-  #' Record Dose Records Prepared by prepare_scheduled_doses()
+  #' @description Record Dose Records Prepared by prepare_scheduled_doses()
   #'
   #' @param doses_to_record Data frame returned by `prepare_scheduled_doses()`.
   #' @param confirm Must be `TRUE` before records are written.
@@ -1946,7 +1946,7 @@
   },
 
 
-  #' Import Actual Dose Records into the Active Experiment
+  #' @description Import Actual Dose Records into the Active Experiment
   #'
   #' @param csv_file CSV file containing actual dose records.
   #' @param confirm Must be `TRUE` before records are written.

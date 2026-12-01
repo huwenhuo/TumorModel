@@ -20,7 +20,7 @@
 
 .tm_tumor_public_methods <- list(
 
-  #' Return Tumors in the Active Experiment
+  #' @description Return Tumors in the Active Experiment
   #'
   #' @param animal_pk Optional database primary key for one animal.
   #' @param user_id User whose active experiment will be used.
@@ -97,7 +97,7 @@
     )
   },
 
-  #' Add a Tumor to an Animal in the Active Experiment
+  #' @description Add a Tumor to an Animal in the Active Experiment
   #'
   #' @param animal_pk Database primary key for an animal enrolled in the
   #'   active experiment.
@@ -242,7 +242,7 @@
     invisible(self)
   },
 
-  #' Delete a Tumor from the Active Experiment
+  #' @description Delete a Tumor from the Active Experiment
   #'
   #' Deleting a tumor also deletes its associated tumor measurements if the
   #' database foreign-key relationship uses `ON DELETE CASCADE`.
@@ -298,7 +298,7 @@
     invisible(self)
   },
 
-  #' Return Tumor Measurements from the Active Experiment
+  #' @description Return Tumor Measurements from the Active Experiment
   #'
   #' @param tumor_pk Optional database primary key for one tumor.
   #' @param user_id User whose active experiment will be used.

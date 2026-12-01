@@ -322,7 +322,7 @@
 
 .tm_treatment_public_methods <- list(
 
-  #' Return Treatment Assignments in the Active Experiment
+  #' @description Return Treatment Assignments in the Active Experiment
   treatment_assignments = function(
     animal_id = NULL,
     treatment_group = NULL,
@@ -476,7 +476,7 @@
   },
 
 
-  #' Assign an Active-Experiment Animal to a Treatment Group
+  #' @description Assign an Active-Experiment Animal to a Treatment Group
   #'
   #' @param .con Internal: an open connection to reuse when the caller
   #'   manages the transaction (bulk imports). NULL opens its own.
@@ -577,7 +577,7 @@
   },
 
 
-  #' Update an Active-Experiment Treatment Assignment
+  #' @description Update an Active-Experiment Treatment Assignment
   update_treatment_assignment = function(
     animal_id,
     treatment_group,
@@ -708,7 +708,7 @@
   },
 
 
-  #' Return Dose Records in the Active Experiment
+  #' @description Return Dose Records in the Active Experiment
   doses = function(
     animal_id = NULL,
     treatment_group = NULL,
@@ -841,7 +841,7 @@
   },
 
 
-  #' Record an Actual Dose in the Active Experiment
+  #' @description Record an Actual Dose in the Active Experiment
   record_dose = function(
     animal_id,
     treatment_group,
@@ -1051,7 +1051,7 @@
   },
 
 
-  #' Remove All Treatment Assignments in the Active Experiment
+  #' @description Remove All Treatment Assignments in the Active Experiment
   #'
   #' This affects assignments associated with treatment groups belonging to
   #' the current active experiment only.

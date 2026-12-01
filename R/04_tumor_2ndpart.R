@@ -8,7 +8,7 @@
 
   list(
 
-    #' Add a Tumor Measurement in the Active Experiment
+    #' @description Add a Tumor Measurement in the Active Experiment
     #'
     #' Tumor volume is calculated as:
     #' `(longest_dimension_mm * shortest_dimension_mm^2) / 2`.
@@ -164,7 +164,7 @@
       invisible(self)
     },
 
-    #' Delete a Tumor Measurement from the Active Experiment
+    #' @description Delete a Tumor Measurement from the Active Experiment
     #'
     #' @param measurement_pk Database primary key for a measurement.
     #' @param user_id User whose active experiment will be used.
@@ -221,7 +221,7 @@
       invisible(self)
     },
 
-    #' Update a Tumor Measurement in the Active Experiment
+    #' @description Update a Tumor Measurement in the Active Experiment
     #'
     #' @param measurement_pk Database primary key for the measurement.
     #' @param measurement_date Optional replacement date in YYYY-MM-DD format.
@@ -397,7 +397,7 @@
       invisible(self)
     },
 
-    #' Import Tumor Measurements into the Active Experiment
+    #' @description Import Tumor Measurements into the Active Experiment
     #'
     #' @param file Path to a CSV, XLSX, or XLS file.
     #' @param data Optional in-memory data frame. Supply exactly one of
@@ -975,7 +975,7 @@
       )
     },
 
-    #' Return Active-Experiment Animals Whose Tumors Exceed a Threshold
+    #' @description Return Active-Experiment Animals Whose Tumors Exceed a Threshold
     #'
     #' @param volume_threshold_mm3 Tumor-volume cutoff in mm^3.
     #' @param start_date Optional first measurement date to evaluate.

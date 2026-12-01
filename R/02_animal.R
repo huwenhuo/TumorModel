@@ -50,7 +50,7 @@
 
 .tm_animal_public_methods <- list(
 
-  #' Return the Active Experiment's Animal Roster
+  #' @description Return the Active Experiment's Animal Roster
   #'
   #' @param include_inactive Logical. If `TRUE`, return all animals enrolled
   #'   in the active experiment. If `FALSE`, return only animals whose
@@ -114,7 +114,7 @@
     )
   },
 
-  #' Add an Animal and Enroll It in the Active Experiment
+  #' @description Add an Animal and Enroll It in the Active Experiment
   #'
   #' Creates a central animal record and enrolls that animal in the active
   #' experiment. Animal identifiers are globally unique in the current schema.
@@ -333,7 +333,7 @@
     invisible(self)
   },    
 
-  #' Update an Animal Field in the Active Experiment
+  #' @description Update an Animal Field in the Active Experiment
   #'
   #' `cage_id` and `status` are experiment-specific.
   #'
@@ -484,7 +484,7 @@
     invisible(self)
   },
 
-  #' Remove an Animal from the Active Experiment
+  #' @description Remove an Animal from the Active Experiment
   #'
   #' This removes only the experiment enrollment. It does not delete the
   #' animal from the central registry and does not remove data from another
@@ -537,7 +537,7 @@
     invisible(self)
   },
 
-  #' Set an Animal's Killed Date
+  #' @description Set an Animal's Killed Date
   #'
   #' A killed date is a central animal record because death is not specific
   #' to an experiment. The active experiment enrollment is also marked
@@ -679,7 +679,7 @@
     invisible(self)
   },
 
-  #' Record Killed Dates for Multiple Animals
+  #' @description Record Killed Dates for Multiple Animals
   #'
   #' Sets the central killed date for one or more animals and marks each
   #' animal's enrollment in the active experiment as Killed.
@@ -1002,7 +1002,7 @@
     invisible(self)
   },
 
-  #' Import Animal Variables into the Active Experiment
+  #' @description Import Animal Variables into the Active Experiment
   load_vars = function(
     file,
     sheet = 1,
@@ -1283,7 +1283,7 @@
     )
   },
 
-  #' Return Animal Variables from the Active Experiment
+  #' @description Return Animal Variables from the Active Experiment
   vars = function(
     animal_id = NULL,
     variable_name = NULL,
@@ -1387,7 +1387,7 @@
     )
   },
 
-  #' List Active Animals in the Active Experiment
+  #' @description List Active Animals in the Active Experiment
   active_animals = function(
     user_id = .tm_default_user_id()
   ) {

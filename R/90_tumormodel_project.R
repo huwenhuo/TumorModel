@@ -15,7 +15,7 @@ TumorModelProject <- R6::R6Class(
       path = NULL,
       db_path = NULL,
 
-      #' Initialize a Tumor Model Project
+      #' @description Initialize a Tumor Model Project
       #'
       #' @param path Path to an existing tumor-model study project folder.
       #'
@@ -36,7 +36,7 @@ TumorModelProject <- R6::R6Class(
         private$initialize_schema()
       },
 
-      #' Return Project Metadata
+      #' @description Return Project Metadata
       #'
       #' @return A one-row data frame containing project metadata.
       project_info = function() {
@@ -46,7 +46,7 @@ TumorModelProject <- R6::R6Class(
         DBI::dbGetQuery(con, "SELECT * FROM project LIMIT 1")
       },
         
-      #' Return Model Setup
+      #' @description Return Model Setup
       #'
       #' @return A one-row data frame containing tumor-model setup metadata,
       #'   or an empty data frame if setup has not been saved.
@@ -60,7 +60,7 @@ TumorModelProject <- R6::R6Class(
         )
       },
 
-      #' Save Tumor Model Setup Metadata
+      #' @description Save Tumor Model Setup Metadata
       #'
       #' Replaces the stored model-setup values with the supplied values.
       #'
@@ -169,7 +169,7 @@ TumorModelProject <- R6::R6Class(
     .tm_plot_public_methods, 
 
     list(
-      #' Print a Tumor Model Project Summary
+      #' @description Print a Tumor Model Project Summary
       #'
       #' @param ... Additional arguments, currently ignored.
       #'
