@@ -1314,6 +1314,223 @@
 #' API and are not standalone exported functions.
 #'
 #' @noRd
+# ---------------------------------------------------------------------------
+# Plot statistics (base R; no new dependencies)
+# ---------------------------------------------------------------------------
+
+# Two-sample log-rank (Mantel-Cox) test.
+#
+# data: data frame with columns `survival_day` (numeric day of event or
+# censoring) and `event` (1 = observed event, 0 = censored), already
+# restricted to exactly two groups. `group` is a logical vector: TRUE for
+# the treated group, FALSE for the reference group.
+#
+# Returns the two-sided p-value from the chi-square(1) statistic, or NA
+# when there is no information (no events or no variance).
+.tm_logrank_two_sample <- function(data, group) {
+  event_times <- sort(unique(data$survival_day[data$event == 1L]))
+
+  if (length(event_times) == 0L) {
+    return(NA_real_)
+  }
+
+  treated <- data[group, , drop = FALSE]
+  reference <- data[!group, , drop = FALSE]
+
+  observed_minus_expected <- 0
+  variance <- 0
+
+  for (event_time in event_times) {
+    at_risk_treated <- sum(treated$survival_day >= event_time)
+    at_risk_reference <- sum(reference$survival_day >= event_time)
+    at_risk_total <- at_risk_treated + at_risk_reference
+
+    deaths_treated <- sum(
+      treated$event == 1L & treated$survival_day == event_time
+    )
+    deaths_total <- sum(data$event == 1L & data$survival_day == event_time)
+
+    if (at_risk_total == 0L || deaths_total == 0L) {
+      next
+    }
+
+    expected_treated <- deaths_total * at_risk_treated / at_risk_total
+    observed_minus_expected <- observed_minus_expected +
+      (deaths_treated - expected_treated)
+
+    if (at_risk_total > 1L) {
+      variance <- variance +
+        (
+          deaths_total *
+            (at_risk_total - deaths_total) /
+            (at_risk_total - 1)
+        ) *
+        (
+          at_risk_treated *
+            at_risk_reference /
+            at_risk_total^2
+        )
+    }
+  }
+
+  if (is.na(variance) || variance <= 0) {
+    return(NA_real_)
+  }
+
+  chi_square <- observed_minus_expected^2 / variance
+
+  stats::pchisq(chi_square, df = 1L, lower.tail = FALSE)
+}
+
+# Pairwise log-rank p-values of every treatment group versus the control.
+#
+# survival_data: output of .tm_data_survival (columns treatment,
+# survival_day, event). Returns a data frame with one row per non-control
+# group.
+.tm_logrank_vs_control <- function(survival_data, control_group) {
+  survival_data$treatment <- as.character(survival_data$treatment)
+
+  group_levels <- unique(as.character(survival_data$treatment))
+  group_levels <- group_levels[!is.na(group_levels)]
+
+  if (!control_group %in% group_levels) {
+    stop(
+      "`control_group` must be one of the treatments present in the ",
+      "survival data: ",
+      paste(group_levels, collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+
+  comparisons <- setdiff(group_levels, control_group)
+
+  if (length(comparisons) == 0L) {
+    stop(
+      "`control_group` leaves no treatment groups to compare against.",
+      call. = FALSE
+    )
+  }
+
+  p_values <- vapply(
+    comparisons,
+    function(group) {
+      rows <- survival_data$treatment %in% c(group, control_group)
+
+      .tm_logrank_two_sample(
+        data = survival_data[rows, , drop = FALSE],
+        group = as.character(survival_data$treatment[rows]) == group
+      )
+    },
+    numeric(1L),
+    USE.NAMES = FALSE
+  )
+
+  data.frame(
+    treatment = comparisons,
+    control_group = control_group,
+    p_value = as.numeric(p_values),
+    stringsAsFactors = FALSE
+  )
+}
+
+# Welch t-tests of tumor volume versus control at the last day where both
+# groups have measurements.
+#
+# individual_data: output of .tm_plot_measurement_data (columns treatment,
+# day, plot_volume_mm3, animal_id). Returns one row per non-control group.
+.tm_tumor_t_tests_vs_control <- function(individual_data, control_group) {
+  individual_data$treatment <- as.character(individual_data$treatment)
+
+  group_levels <- unique(as.character(individual_data$treatment))
+  group_levels <- group_levels[!is.na(group_levels)]
+
+  if (!control_group %in% group_levels) {
+    stop(
+      "`control_group` must be one of the treatments present in the ",
+      "measurement data: ",
+      paste(group_levels, collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+
+  comparisons <- setdiff(group_levels, control_group)
+
+  if (length(comparisons) == 0L) {
+    stop(
+      "`control_group` leaves no treatment groups to compare against.",
+      call. = FALSE
+    )
+  }
+
+  days_by_group <- lapply(group_levels, function(group) {
+    unique(individual_data$day[individual_data$treatment == group])
+  })
+  names(days_by_group) <- group_levels
+
+  results <- lapply(comparisons, function(group) {
+    common_days <- intersect(days_by_group[[group]], days_by_group[[control_group]])
+    test_day <- if (length(common_days) > 0L) max(common_days) else NA_real_
+
+    p_value <- NA_real_
+
+    if (!is.na(test_day)) {
+      treated_values <- individual_data$plot_volume_mm3[
+        individual_data$treatment == group & individual_data$day == test_day
+      ]
+      control_values <- individual_data$plot_volume_mm3[
+        individual_data$treatment == control_group &
+          individual_data$day == test_day
+      ]
+
+      treated_values <- treated_values[!is.na(treated_values)]
+      control_values <- control_values[!is.na(control_values)]
+
+      if (length(treated_values) >= 2L && length(control_values) >= 2L) {
+        p_value <- stats::t.test(
+          treated_values,
+          control_values,
+          var.equal = FALSE
+        )$p.value
+      }
+    }
+
+    data.frame(
+      treatment = group,
+      control_group = control_group,
+      test_day = test_day,
+      n_treated = sum(
+        individual_data$treatment == group &
+          individual_data$day == test_day &
+          !is.na(individual_data$plot_volume_mm3)
+      ),
+      n_control = sum(
+        individual_data$treatment == control_group &
+          individual_data$day == test_day &
+          !is.na(individual_data$plot_volume_mm3)
+      ),
+      p_value = p_value,
+      stringsAsFactors = FALSE
+    )
+  })
+
+  do.call(rbind, results)
+}
+
+# Compact p-value label for plot annotations.
+.tm_format_pvalue <- function(p_value) {
+  if (is.na(p_value)) {
+    return("p=NA")
+  }
+
+  if (p_value < 0.001) {
+    return("p<0.001")
+  }
+
+  paste0("p=", formatC(p_value, format = "f", digits = 3))
+}
+
 .tm_plot_public_methods <- list(
 
   #' Return individual tumor-measurement data prepared for plotting
@@ -1630,6 +1847,49 @@
     p
   },
 
+  #' Welch T-Test P-Values for Tumor Volume Versus a Control Group
+  #'
+  #' Compares each treatment's tumor volume against `control_group` with a
+  #' Welch two-sample t-test at the latest study day on which every group
+  #' still has measurements, using the same data as `plot_tumor_groups()`.
+  #'
+  #' @param study_start_date Study Day 0 date, in YYYY-MM-DD format.
+  #' @param control_group Treatment label used as the reference group.
+  #' @param treatment_order Optional character vector defining treatment
+  #'   display order.
+  #' @param exclude_animal_ids Optional animal IDs to exclude.
+  #' @param cap_volume_mm3 Optional tumor-volume cap applied before testing.
+  #'
+  #' @return A data frame with one row per non-control treatment:
+  #'   `treatment`, `control_group`, `test_day`, `n_treated`, `n_control`,
+  #'   and `p_value`.
+  data_tumor_ttests = function(
+    study_start_date,
+    control_group,
+    treatment_order = NULL,
+    exclude_animal_ids = NULL,
+    cap_volume_mm3 = 1000
+  ) {
+    individual_data <- self$data_tumor_plot(
+      study_start_date = study_start_date,
+      treatment_order = treatment_order,
+      exclude_animal_ids = exclude_animal_ids,
+      cap_volume_mm3 = cap_volume_mm3
+    )
+
+    if (nrow(individual_data) == 0L) {
+      stop(
+        "There are no tumor measurements available for the t-test analysis.",
+        call. = FALSE
+      )
+    }
+
+    .tm_tumor_t_tests_vs_control(
+      individual_data = individual_data,
+      control_group = control_group
+    )
+  },
+
   #' Plot Group-Level Tumor Growth Curves
   #'
   #' Summarizes tumor volumes in the active experiment by treatment and study
@@ -1646,10 +1906,15 @@
   #' @param error_bar Error-bar type: `"sem"`, `"sd"`, or `"none"`.
   #' @param show_individuals Logical; if `TRUE`, faint individual tumor
   #'   trajectories are drawn behind the group summary curves.
+  #' @param control_group Optional reference treatment for `show_pvalues`.
+  #' @param show_pvalues Logical; if `TRUE`, add Welch t-test p-values versus
+  #'   `control_group` (at the last common measurement day) to the plot
+  #'   caption. Requires `control_group`.
   #'
   #' @return A ggplot object. Group summary data are available in
   #'   `attr(plot, "plot_data")`; individual data are available in
-  #'   `attr(plot, "individual_data")`.
+  #'   `attr(plot, "individual_data")`; t-test results (when requested) are
+  #'   available in `attr(plot, "ttests")`.
   #' @examples
   #' \dontrun{
   #' study$plot_tumor_groups(
@@ -1665,7 +1930,9 @@
     cap_volume_mm3 = 1000,
     summary = c("mean", "median"),
     error_bar = c("sem", "sd", "none"),
-    show_individuals = FALSE
+    show_individuals = FALSE,
+    control_group = NULL,
+    show_pvalues = FALSE
   ) {
     .tm_plot_require_ggplot2()
 
@@ -1780,9 +2047,42 @@
         )
     }
 
+    ttest_table <- NULL
+
+    if (isTRUE(show_pvalues)) {
+      if (is.null(control_group)) {
+        stop(
+          "`control_group` is required when `show_pvalues = TRUE`.",
+          call. = FALSE
+        )
+      }
+
+      ttest_table <- .tm_tumor_t_tests_vs_control(
+        individual_data = individual_data,
+        control_group = control_group
+      )
+
+      caption_text <- paste0(
+        "Welch t-test vs ",
+        control_group,
+        " at day ",
+        paste(unique(ttest_table$test_day), collapse = "/"),
+        ": ",
+        paste(
+          ttest_table$treatment,
+          vapply(ttest_table$p_value, .tm_format_pvalue, character(1L)),
+          sep = " ",
+          collapse = ";  "
+        )
+      )
+
+      p <- p + ggplot2::labs(caption = caption_text)
+    }
+
     attr(p, "plot_data") <- summary_data
     attr(p, "individual_data") <- individual_data
     attr(p, "study_start_date") <- as.Date(study_start_date)
+    attr(p, "ttests") <- ttest_table
 
     p
   },
@@ -2036,6 +2336,48 @@
   },
 
 
+  #' Pairwise Log-Rank P-Values Versus a Control Group
+  #'
+  #' Computes the two-sample log-rank (Mantel-Cox) test of every treatment
+  #' group against `control_group` using the same survival data as
+  #' `plot_survival()`.
+  #'
+  #' @param study_start_date Day 0 of the study, usually inoculation date.
+  #' @param censor_date Final follow-up date for the survival analysis.
+  #' @param control_group Treatment label used as the reference group.
+  #' @param treatment_order Optional treatment display order.
+  #' @param exclude_animal_ids Optional animal IDs to exclude entirely.
+  #'
+  #' @return A data frame with one row per non-control treatment and its
+  #'   two-sided `p_value`.
+  data_logrank = function(
+    study_start_date,
+    censor_date,
+    control_group,
+    treatment_order = NULL,
+    exclude_animal_ids = NULL
+  ) {
+    survival_data <- self$data_survival(
+      study_start_date = study_start_date,
+      censor_date = censor_date,
+      treatment_order = treatment_order,
+      exclude_animal_ids = exclude_animal_ids
+    )
+
+    if (nrow(survival_data) == 0L) {
+      stop(
+        "There are no animals available for the log-rank analysis.",
+        call. = FALSE
+      )
+    }
+
+    .tm_logrank_vs_control(
+      survival_data = survival_data,
+      control_group = control_group
+    )
+  },
+
+
   #' Plot Kaplan-Meier Time to Euthanasia by Treatment
   #'
   #' Generates a Kaplan-Meier plot for animals in the active experiment.
@@ -2050,6 +2392,9 @@
   #' @param show_censor_marks Show a plus sign for censored animals.
   #' @param show_end_labels Label each curve at its right-side endpoint.
   #' @param end_label_offset_days Horizontal spacing for endpoint labels.
+  #' @param control_group Optional reference treatment for `show_logrank`.
+  #' @param show_logrank Add pairwise log-rank p-values versus
+  #'   `control_group` to the plot caption. Requires `control_group`.
   #'
   #' @return A ggplot object.
   plot_survival = function(
@@ -2059,7 +2404,9 @@
     exclude_animal_ids = NULL,
     show_censor_marks = TRUE,
     show_end_labels = TRUE,
-    end_label_offset_days = NULL
+    end_label_offset_days = NULL,
+    control_group = NULL,
+    show_logrank = FALSE
   ) {
     survival_data <- self$data_survival(
       study_start_date = study_start_date,
@@ -2094,8 +2441,39 @@
       end_label_offset_days = end_label_offset_days
     )
 
+    logrank_table <- NULL
+
+    if (isTRUE(show_logrank)) {
+      if (is.null(control_group)) {
+        stop(
+          "`control_group` is required when `show_logrank = TRUE`.",
+          call. = FALSE
+        )
+      }
+
+      logrank_table <- .tm_logrank_vs_control(
+        survival_data = survival_data,
+        control_group = control_group
+      )
+
+      caption_text <- paste0(
+        "Log-rank vs ",
+        control_group,
+        ": ",
+        paste(
+          logrank_table$treatment,
+          vapply(logrank_table$p_value, .tm_format_pvalue, character(1L)),
+          sep = " ",
+          collapse = ";  "
+        )
+      )
+
+      p <- p + ggplot2::labs(caption = caption_text)
+    }
+
     attr(p, "study_start_date") <- as.Date(study_start_date)
     attr(p, "censor_date") <- as.Date(censor_date)
+    attr(p, "logrank") <- logrank_table
 
     p
   }
