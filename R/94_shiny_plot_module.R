@@ -1,7 +1,8 @@
 #' Plotting Shiny Module UI
 #'
-#' Interactive visualizations for tumor growth and time-to-euthanasia outcomes.
-#' Plot data and figures are scoped to the active experiment.
+#' Interactive tumor-growth and survival visualizations for the active
+#' experiment. Includes access to plot-ready data and an optional custom
+#' ggplot panel for trusted users.
 #'
 #' @param id Shiny module identifier.
 #'
@@ -18,6 +19,22 @@ plotting_ui <- function(id) {
         shiny::wellPanel(
           shiny::h4("Plot settings"),
 
+          shiny::tags$p(
+            shiny::tags$strong("Active experiment: "),
+            shiny::textOutput(
+              outputId = ns("active_experiment_id"),
+              inline = TRUE
+            )
+          ),
+
+          shiny::hr(),
+
+          shiny::h5("Treatment groups in this experiment"),
+
+          DT::DTOutput(ns("treatment_groups_table")),
+
+          shiny::hr(),
+
           shiny::dateInput(
             inputId = ns("study_start_date"),
             label = "Study Day 0 / inoculation date",
@@ -33,9 +50,7 @@ plotting_ui <- function(id) {
 
           shiny::conditionalPanel(
             condition = paste0(
-              "input['",
-              ns("use_cap_volume"),
-              "']"
+              "input['", ns("use_cap_volume"), "']"
             ),
 
             shiny::numericInput(
@@ -51,18 +66,24 @@ plotting_ui <- function(id) {
 
           shiny::selectizeInput(
             inputId = ns("treatment_order"),
-            label = "Treatments to include and display order",
+            label = "Treatment groups to include and plot order",
             choices = character(0),
             multiple = TRUE,
             options = list(
               plugins = list("remove_button"),
-              placeholder = "Select treatment groups"
+              placeholder = "Leave empty to include all treatments"
             )
+          ),
+
+          shiny::tags$p(
+            class = "text-muted small",
+            "Selected treatment groups are used in the displayed order ",
+            "for filtering, facets, legends, and summaries."
           ),
 
           shiny::actionButton(
             inputId = ns("select_all_treatments"),
-            label = "Select all treatments",
+            label = "Select all treatment groups",
             icon = shiny::icon("check")
           ),
 
@@ -92,8 +113,8 @@ plotting_ui <- function(id) {
 
           shiny::p(
             class = "text-muted small",
-            "Plots use records from the currently active experiment only. ",
-            "Study Day 0 should ordinarily be the inoculation date."
+            "All plots use records from the currently active experiment. ",
+            "Study Day 0 is ordinarily the experiment inoculation date."
           )
         )
       ),
@@ -105,7 +126,7 @@ plotting_ui <- function(id) {
           id = ns("plot_tabs"),
 
           # ================================================================
-          # Individual tumor trajectories
+          # Individual tumors
           # ================================================================
           shiny::tabPanel(
             title = "Individual tumors",
@@ -121,6 +142,7 @@ plotting_ui <- function(id) {
                   label = "Facet by",
                   choices = c(
                     "Treatment" = "treatment",
+                    "Treatment group code" = "treatment_group",
                     "Animal ID" = "animal_id",
                     "Cage ID" = "cage_id",
                     "Sex" = "sex",
@@ -182,7 +204,7 @@ plotting_ui <- function(id) {
           ),
 
           # ================================================================
-          # Group tumor growth
+          # Treatment-level growth curves
           # ================================================================
           shiny::tabPanel(
             title = "Tumor growth by treatment",
@@ -239,7 +261,7 @@ plotting_ui <- function(id) {
 
             shiny::hr(),
 
-            shiny::h4("Summary data"),
+            shiny::h4("Treatment-level summary data"),
 
             DT::DTOutput(ns("group_summary_table")),
 
@@ -252,7 +274,7 @@ plotting_ui <- function(id) {
           ),
 
           # ================================================================
-          # LOCF sensitivity analysis
+          # LOCF
           # ================================================================
           shiny::tabPanel(
             title = "LOCF sensitivity",
@@ -262,9 +284,8 @@ plotting_ui <- function(id) {
             shiny::tags$p(
               class = "text-warning",
               shiny::tags$strong("Sensitivity analysis only. "),
-              "LOCF carries an animal's final observed tumor volume forward ",
-              "to later scheduled study days. It should not replace plots ",
-              "based on observed measurements."
+              "LOCF carries a final observed tumor volume forward to later ",
+              "scheduled study days and should not replace observed-data plots."
             ),
 
             shiny::fluidRow(
@@ -304,9 +325,7 @@ plotting_ui <- function(id) {
 
                 shiny::conditionalPanel(
                   condition = paste0(
-                    "!input['",
-                    ns("locf_use_observed_days"),
-                    "']"
+                    "!input['", ns("locf_use_observed_days"), "']"
                   ),
 
                   shiny::textInput(
@@ -336,9 +355,7 @@ plotting_ui <- function(id) {
                   multiple = TRUE,
                   options = list(
                     plugins = list("remove_button"),
-                    placeholder = paste(
-                      "Leave blank to carry forward all animals"
-                    )
+                    placeholder = "Leave empty to carry forward all animals"
                   )
                 ),
 
@@ -372,7 +389,7 @@ plotting_ui <- function(id) {
           ),
 
           # ================================================================
-          # Survival / Kaplan-Meier
+          # Survival
           # ================================================================
           shiny::tabPanel(
             title = "Survival",
@@ -380,9 +397,8 @@ plotting_ui <- function(id) {
             shiny::br(),
 
             shiny::tags$p(
-              "A recorded killed/euthanasia date on or before the censor ",
-              "date is treated as an event. All other animals are ",
-              "right-censored at the selected censor date."
+              "A killed/euthanasia date on or before the censor date is an ",
+              "event. Other animals are right-censored at the censor date."
             ),
 
             shiny::fluidRow(
@@ -437,6 +453,114 @@ plotting_ui <- function(id) {
               outputId = ns("download_survival_data"),
               label = "Download survival data (CSV)"
             )
+          ),
+
+          # ================================================================
+          # Data and custom plots
+          # ================================================================
+          shiny::tabPanel(
+            title = "Data and custom plot",
+
+            shiny::br(),
+
+            shiny::fluidRow(
+              shiny::column(
+                width = 5,
+
+                shiny::wellPanel(
+                  shiny::h4("Plot-ready data"),
+
+                  shiny::selectInput(
+                    inputId = ns("custom_data_source"),
+                    label = "Data source",
+                    choices = c(
+                      "Individual tumor measurements" = "individual",
+                      "Treatment-level tumor summary" = "group_summary",
+                      "LOCF treatment-level summary" = "locf_summary",
+                      "Survival analysis data" = "survival"
+                    ),
+                    selected = "individual"
+                  ),
+
+                  shiny::tags$p(
+                    class = "text-muted small",
+                    "The displayed data are available to custom plotting ",
+                    "code as a data frame named ",
+                    shiny::tags$code("dat"),
+                    "."
+                  ),
+
+                  shiny::downloadButton(
+                    outputId = ns("download_custom_data"),
+                    label = "Download displayed data (CSV)"
+                  )
+                )
+              ),
+
+              shiny::column(
+                width = 7,
+
+                shiny::wellPanel(
+                  shiny::h4("Custom R / ggplot code"),
+
+                  shiny::tags$p(
+                    "Enter R code that returns a ",
+                    shiny::tags$code("ggplot"),
+                    " object. The selected data are available as ",
+                    shiny::tags$code("dat"),
+                    "."
+                  ),
+
+                  shiny::textAreaInput(
+                    inputId = ns("custom_plot_code"),
+                    label = "Custom plot code",
+                    rows = 14,
+                    width = "100%",
+                    value = paste(
+                      "ggplot2::ggplot(",
+                      "  dat,",
+                      "  ggplot2::aes(",
+                      "    x = day,",
+                      "    y = plot_volume_mm3,",
+                      "    color = treatment,",
+                      "    group = plot_series",
+                      "  )",
+                      ") +",
+                      "  ggplot2::geom_line() +",
+                      "  ggplot2::geom_point() +",
+                      "  ggplot2::theme_classic() +",
+                      "  ggplot2::labs(",
+                      "    title = 'Custom tumor-growth plot',",
+                      "    x = 'Study day',",
+                      "    y = 'Tumor volume (mm³)',",
+                      "    color = 'Treatment'",
+                      "  )",
+                      sep = "\n"
+                    )
+                  ),
+
+                  shiny::actionButton(
+                    inputId = ns("run_custom_plot"),
+                    label = "Run custom plot",
+                    icon = shiny::icon("play"),
+                    class = "btn-primary"
+                  )
+                )
+              )
+            ),
+
+            shiny::h4("Selected plot-ready data"),
+
+            DT::DTOutput(ns("custom_data_table")),
+
+            shiny::hr(),
+
+            shiny::h4("Custom plot"),
+
+            shiny::plotOutput(
+              outputId = ns("custom_plot"),
+              height = "750px"
+            )
           )
         )
       )
@@ -467,6 +591,40 @@ plotting_server <- function(id, study) {
       # Helpers
       # ---------------------------------------------------------------------
 
+      get_active_experiment_id <- function() {
+        public_names <- names(study)
+
+        if ("active_experiment_id" %in% public_names) {
+          value <- study$active_experiment_id
+
+          if (is.function(value)) {
+            value <- value()
+          }
+
+          return(as.character(value))
+        }
+
+        if ("active_experiment" %in% public_names) {
+          value <- study$active_experiment
+
+          if (is.function(value)) {
+            value <- value()
+          }
+
+          if (is.data.frame(value) && "experiment_id" %in% names(value)) {
+            return(as.character(value$experiment_id[[1L]]))
+          }
+
+          if (is.list(value) && "experiment_id" %in% names(value)) {
+            return(as.character(value$experiment_id))
+          }
+
+          return(as.character(value))
+        }
+
+        NA_character_
+      }
+
       parse_schedule_days <- function(x) {
         x <- trimws(as.character(x))
 
@@ -482,8 +640,7 @@ plotting_server <- function(id, study) {
           use.names = FALSE
         )
 
-        days <- suppressWarnings(as.numeric(days))
-        days <- sort(unique(days))
+        days <- sort(unique(suppressWarnings(as.numeric(days))))
 
         if (
           length(days) == 0L ||
@@ -491,10 +648,7 @@ plotting_server <- function(id, study) {
             any(!is.finite(days))
         ) {
           stop(
-            paste(
-              "Scheduled study days must be comma-separated numbers,",
-              "for example: 0, 4, 7, 11, 14."
-            ),
+            "Scheduled study days must be numbers, for example: 0, 4, 7, 11, 14.",
             call. = FALSE
           )
         }
@@ -525,27 +679,101 @@ plotting_server <- function(id, study) {
       }
 
       get_treatment_order <- function() {
-        selected <- input$treatment_order
+        value <- input$treatment_order
 
-        if (is.null(selected) || length(selected) == 0L) {
+        if (is.null(value) || length(value) == 0L) {
           return(NULL)
         }
 
-        as.character(selected)
+        as.character(value)
       }
 
       get_excluded_animals <- function() {
-        selected <- input$exclude_animal_ids
+        value <- input$exclude_animal_ids
 
-        if (is.null(selected) || length(selected) == 0L) {
+        if (is.null(value) || length(value) == 0L) {
           return(NULL)
         }
 
-        as.character(selected)
+        as.character(value)
+      }
+
+      get_locf_animal_ids <- function() {
+        value <- input$locf_animal_ids
+
+        if (is.null(value) || length(value) == 0L) {
+          return(NULL)
+        }
+
+        as.character(value)
+      }
+
+      get_locf_schedule_days <- function() {
+        if (isTRUE(input$locf_use_observed_days)) {
+          return(NULL)
+        }
+
+        parse_schedule_days(input$locf_schedule_days)
       }
 
       # ---------------------------------------------------------------------
-      # Refresh selectable values from the active experiment
+      # Experiment and treatment-group displays
+      # ---------------------------------------------------------------------
+
+      output$active_experiment_id <- shiny::renderText({
+        experiment_id <- tryCatch(
+          get_active_experiment_id(),
+          error = function(e) NA_character_
+        )
+
+        if (
+          length(experiment_id) != 1L ||
+            is.na(experiment_id) ||
+            !nzchar(trimws(experiment_id))
+        ) {
+          "No active experiment selected"
+        } else {
+          experiment_id
+        }
+      })
+
+      output$treatment_groups_table <- DT::renderDT({
+        groups <- study$treatment_groups()
+
+        if (nrow(groups) == 0L) {
+          groups <- data.frame(
+            message = "No treatment groups are defined for this experiment.",
+            stringsAsFactors = FALSE
+          )
+        } else {
+          preferred_columns <- c(
+            "group_name",
+            "description",
+            "notes"
+          )
+
+          columns <- intersect(preferred_columns, names(groups))
+
+          if (length(columns) > 0L) {
+            groups <- groups[, columns, drop = FALSE]
+          }
+        }
+
+        DT::datatable(
+          groups,
+          rownames = FALSE,
+          selection = "none",
+          options = list(
+            dom = "t",
+            pageLength = 10,
+            scrollX = TRUE,
+            autoWidth = TRUE
+          )
+        )
+      })
+
+      # ---------------------------------------------------------------------
+      # Refresh selection choices for the active experiment
       # ---------------------------------------------------------------------
 
       refresh_plot_choices <- function() {
@@ -557,44 +785,62 @@ plotting_server <- function(id, study) {
 
         if (
           is.data.frame(animals) &&
-            nrow(animals) > 0L &&
-            "animal_id" %in% names(animals)
+          nrow(animals) > 0L &&
+          "animal_id" %in% names(animals)
         ) {
-          animal_ids <- sort(unique(
-            as.character(animals$animal_id)
-          ))
+          animal_ids <- sort(unique(as.character(animals$animal_id)))
 
           animal_ids <- animal_ids[
             !is.na(animal_ids) & nzchar(animal_ids)
           ]
         }
 
-        treatment_labels <- character(0)
+        # Values are treatment descriptions because those are what the
+        # existing plotting API uses in treatment_order. Names display both
+        # the treatment-group code and its readable description.
+        treatment_choices <- character(0)
 
         if (
           is.data.frame(groups) &&
-            nrow(groups) > 0L &&
-            all(c("group_name", "description") %in% names(groups))
+          nrow(groups) > 0L &&
+          "group_name" %in% names(groups)
         ) {
-          treatment_labels <- as.character(groups$description)
+          group_codes <- trimws(as.character(groups$group_name))
 
-          missing_description <- is.na(treatment_labels) |
-            !nzchar(trimws(treatment_labels))
+          if ("description" %in% names(groups)) {
+            treatment_values <- trimws(as.character(groups$description))
+          } else {
+            treatment_values <- group_codes
+          }
 
-          treatment_labels[missing_description] <- as.character(
-            groups$group_name[missing_description]
+          missing_description <- is.na(treatment_values) |
+            !nzchar(treatment_values)
+
+          treatment_values[missing_description] <- group_codes[
+            missing_description
+          ]
+
+          keep <- !is.na(group_codes) &
+            nzchar(group_codes) &
+            !is.na(treatment_values) &
+            nzchar(treatment_values)
+
+          group_codes <- group_codes[keep]
+          treatment_values <- treatment_values[keep]
+
+          treatment_choices <- stats::setNames(
+            treatment_values,
+            paste0(group_codes, ": ", treatment_values)
           )
 
-          treatment_labels <- unique(treatment_labels)
-          treatment_labels <- treatment_labels[
-            !is.na(treatment_labels) & nzchar(treatment_labels)
+          treatment_choices <- treatment_choices[
+            !duplicated(unname(treatment_choices))
           ]
         }
 
-        # Preserve currently selected values only if still valid.
         current_treatments <- input$treatment_order
         current_treatments <- current_treatments[
-          current_treatments %in% treatment_labels
+          current_treatments %in% unname(treatment_choices)
         ]
 
         current_excluded <- input$exclude_animal_ids
@@ -608,84 +854,86 @@ plotting_server <- function(id, study) {
         ]
 
         shiny::updateSelectizeInput(
-          session,
-          "treatment_order",
-          choices = treatment_labels,
+          session = session,
+          inputId = "treatment_order",
+          choices = treatment_choices,
           selected = current_treatments,
           server = TRUE
         )
 
         shiny::updateSelectizeInput(
-          session,
-          "exclude_animal_ids",
+          session = session,
+          inputId = "exclude_animal_ids",
           choices = animal_ids,
           selected = current_excluded,
           server = TRUE
         )
 
         shiny::updateSelectizeInput(
-          session,
-          "locf_animal_ids",
+          session = session,
+          inputId = "locf_animal_ids",
           choices = animal_ids,
           selected = current_locf,
           server = TRUE
         )
 
-        # Use available measurement dates to provide sensible defaults.
-        if (
-          is.data.frame(measurements) &&
-            nrow(measurements) > 0L
-        ) {
-          date_column <- NULL
-
-          if ("measurement_date" %in% names(measurements)) {
-            date_column <- measurements$measurement_date
-          } else if ("observation_date" %in% names(measurements)) {
-            date_column <- measurements$observation_date
-          }
-
-          if (!is.null(date_column)) {
-            measurement_dates <- suppressWarnings(as.Date(date_column))
-            measurement_dates <- measurement_dates[
-              !is.na(measurement_dates)
-            ]
-
-            if (length(measurement_dates) > 0L) {
-              first_date <- min(measurement_dates)
-              last_date <- max(measurement_dates)
-
-              shiny::updateDateInput(
-                session,
-                "study_start_date",
-                value = first_date
-              )
-
-              shiny::updateDateInput(
-                session,
-                "survival_censor_date",
-                value = last_date
-              )
-
-              observed_days <- sort(unique(as.integer(
-                measurement_dates - first_date
-              )))
-
-              if (length(observed_days) > 0L) {
-                shiny::updateNumericInput(
-                  session,
-                  "locf_end_day",
-                  value = max(observed_days)
-                )
-
-                shiny::updateTextInput(
-                  session,
-                  "locf_schedule_days",
-                  value = paste(observed_days, collapse = ", ")
-                )
-              }
-            }
-          }
+        # Measurement dates provide convenient initial defaults.
+        if (!is.data.frame(measurements) || nrow(measurements) == 0L) {
+          return(invisible(NULL))
         }
+
+        measurement_dates <- NULL
+
+        if ("measurement_date" %in% names(measurements)) {
+          measurement_dates <- suppressWarnings(
+            as.Date(measurements$measurement_date)
+          )
+        } else if ("observation_date" %in% names(measurements)) {
+          measurement_dates <- suppressWarnings(
+            as.Date(measurements$observation_date)
+          )
+        }
+
+        if (is.null(measurement_dates)) {
+          return(invisible(NULL))
+        }
+
+        measurement_dates <- measurement_dates[!is.na(measurement_dates)]
+
+        if (length(measurement_dates) == 0L) {
+          return(invisible(NULL))
+        }
+
+        first_date <- min(measurement_dates)
+        last_date <- max(measurement_dates)
+
+        observed_days <- sort(unique(as.integer(
+          measurement_dates - first_date
+        )))
+
+        shiny::updateDateInput(
+          session,
+          "study_start_date",
+          value = first_date
+        )
+
+        shiny::updateDateInput(
+          session,
+          "survival_censor_date",
+          value = last_date
+        )
+
+        shiny::updateNumericInput(
+          session,
+          "locf_end_day",
+          value = max(observed_days)
+        )
+
+        shiny::updateTextInput(
+          session,
+          "locf_schedule_days",
+          value = paste(observed_days, collapse = ", ")
+        )
 
         invisible(NULL)
       }
@@ -699,18 +947,27 @@ plotting_server <- function(id, study) {
       shiny::observeEvent(input$select_all_treatments, {
         groups <- study$treatment_groups()
 
-        if (nrow(groups) == 0L) {
+        if (
+          nrow(groups) == 0L ||
+          !"group_name" %in% names(groups)
+        ) {
           return()
         }
 
-        treatments <- as.character(groups$description)
+        group_codes <- trimws(as.character(groups$group_name))
+
+        if ("description" %in% names(groups)) {
+          treatments <- trimws(as.character(groups$description))
+        } else {
+          treatments <- group_codes
+        }
 
         missing_description <- is.na(treatments) |
-          !nzchar(trimws(treatments))
+          !nzchar(treatments)
 
-        treatments[missing_description] <- as.character(
-          groups$group_name[missing_description]
-        )
+        treatments[missing_description] <- group_codes[
+          missing_description
+        ]
 
         treatments <- unique(treatments[
           !is.na(treatments) & nzchar(treatments)
@@ -725,7 +982,7 @@ plotting_server <- function(id, study) {
       })
 
       # ---------------------------------------------------------------------
-      # Reactive active-experiment data
+      # Plot-ready data
       # ---------------------------------------------------------------------
 
       tumor_plot_data <- shiny::reactive({
@@ -754,12 +1011,10 @@ plotting_server <- function(id, study) {
       })
 
       # ---------------------------------------------------------------------
-      # Individual tumor plot
+      # Individual tumors
       # ---------------------------------------------------------------------
 
       output$individual_plot <- shiny::renderPlot({
-        shiny::req(input$study_start_date)
-
         tryCatch(
           {
             study$plot_individual_tumors(
@@ -777,20 +1032,14 @@ plotting_server <- function(id, study) {
             )
           },
           error = function(e) {
-            shiny::validate(
-              shiny::need(FALSE, conditionMessage(e))
-            )
+            shiny::validate(shiny::need(FALSE, conditionMessage(e)))
           }
         )
       })
 
       output$download_individual_data <- shiny::downloadHandler(
         filename = function() {
-          paste0(
-            "individual_tumor_plot_data_",
-            Sys.Date(),
-            ".csv"
-          )
+          paste0("individual_tumor_plot_data_", Sys.Date(), ".csv")
         },
         content = function(file) {
           utils::write.csv(
@@ -807,8 +1056,6 @@ plotting_server <- function(id, study) {
       # ---------------------------------------------------------------------
 
       group_plot <- shiny::reactive({
-        shiny::req(input$study_start_date)
-
         study$plot_tumor_groups(
           study_start_date = as.character(input$study_start_date),
           treatment_order = get_treatment_order(),
@@ -820,42 +1067,30 @@ plotting_server <- function(id, study) {
         )
       })
 
-      output$group_plot <- shiny::renderPlot({
-        tryCatch(
-          {
-            group_plot()
-          },
-          error = function(e) {
-            shiny::validate(
-              shiny::need(FALSE, conditionMessage(e))
-            )
-          }
-        )
+      group_summary_data <- shiny::reactive({
+        attr(group_plot(), "plot_data")
       })
 
-      group_summary_data <- shiny::reactive({
-        plot <- group_plot()
-        attr(plot, "plot_data")
+      output$group_plot <- shiny::renderPlot({
+        tryCatch(
+          group_plot(),
+          error = function(e) {
+            shiny::validate(shiny::need(FALSE, conditionMessage(e)))
+          }
+        )
       })
 
       output$group_summary_table <- DT::renderDT({
         DT::datatable(
           group_summary_data(),
           rownames = FALSE,
-          options = list(
-            pageLength = 25,
-            scrollX = TRUE
-          )
+          options = list(pageLength = 25, scrollX = TRUE)
         )
       })
 
       output$download_group_summary <- shiny::downloadHandler(
         filename = function() {
-          paste0(
-            "tumor_growth_group_summary_",
-            Sys.Date(),
-            ".csv"
-          )
+          paste0("tumor_growth_group_summary_", Sys.Date(), ".csv")
         },
         content = function(file) {
           utils::write.csv(
@@ -868,30 +1103,10 @@ plotting_server <- function(id, study) {
       )
 
       # ---------------------------------------------------------------------
-      # LOCF sensitivity analysis
+      # LOCF plot
       # ---------------------------------------------------------------------
 
-      get_locf_schedule_days <- function() {
-        if (isTRUE(input$locf_use_observed_days)) {
-          return(NULL)
-        }
-
-        parse_schedule_days(input$locf_schedule_days)
-      }
-
-      get_locf_animal_ids <- function() {
-        selected <- input$locf_animal_ids
-
-        if (is.null(selected) || length(selected) == 0L) {
-          return(NULL)
-        }
-
-        as.character(selected)
-      }
-
       locf_plot <- shiny::reactive({
-        shiny::req(input$study_start_date)
-
         study$plot_tumor_groups_locf(
           study_start_date = as.character(input$study_start_date),
           treatment_order = get_treatment_order(),
@@ -906,42 +1121,30 @@ plotting_server <- function(id, study) {
         )
       })
 
-      output$locf_plot <- shiny::renderPlot({
-        tryCatch(
-          {
-            locf_plot()
-          },
-          error = function(e) {
-            shiny::validate(
-              shiny::need(FALSE, conditionMessage(e))
-            )
-          }
-        )
+      locf_summary_data <- shiny::reactive({
+        attr(locf_plot(), "plot_data")
       })
 
-      locf_summary_data <- shiny::reactive({
-        plot <- locf_plot()
-        attr(plot, "plot_data")
+      output$locf_plot <- shiny::renderPlot({
+        tryCatch(
+          locf_plot(),
+          error = function(e) {
+            shiny::validate(shiny::need(FALSE, conditionMessage(e)))
+          }
+        )
       })
 
       output$locf_summary_table <- DT::renderDT({
         DT::datatable(
           locf_summary_data(),
           rownames = FALSE,
-          options = list(
-            pageLength = 25,
-            scrollX = TRUE
-          )
+          options = list(pageLength = 25, scrollX = TRUE)
         )
       })
 
       output$download_locf_summary <- shiny::downloadHandler(
         filename = function() {
-          paste0(
-            "tumor_growth_locf_summary_",
-            Sys.Date(),
-            ".csv"
-          )
+          paste0("tumor_growth_locf_summary_", Sys.Date(), ".csv")
         },
         content = function(file) {
           utils::write.csv(
@@ -954,15 +1157,10 @@ plotting_server <- function(id, study) {
       )
 
       # ---------------------------------------------------------------------
-      # Survival / Kaplan-Meier plot
+      # Survival plot
       # ---------------------------------------------------------------------
 
       output$survival_plot <- shiny::renderPlot({
-        shiny::req(
-          input$study_start_date,
-          input$survival_censor_date
-        )
-
         tryCatch(
           {
             study$plot_survival(
@@ -979,9 +1177,7 @@ plotting_server <- function(id, study) {
             )
           },
           error = function(e) {
-            shiny::validate(
-              shiny::need(FALSE, conditionMessage(e))
-            )
+            shiny::validate(shiny::need(FALSE, conditionMessage(e)))
           }
         )
       })
@@ -990,20 +1186,13 @@ plotting_server <- function(id, study) {
         DT::datatable(
           survival_plot_data(),
           rownames = FALSE,
-          options = list(
-            pageLength = 25,
-            scrollX = TRUE
-          )
+          options = list(pageLength = 25, scrollX = TRUE)
         )
       })
 
       output$download_survival_data <- shiny::downloadHandler(
         filename = function() {
-          paste0(
-            "survival_analysis_data_",
-            Sys.Date(),
-            ".csv"
-          )
+          paste0("survival_analysis_data_", Sys.Date(), ".csv")
         },
         content = function(file) {
           utils::write.csv(
@@ -1014,6 +1203,122 @@ plotting_server <- function(id, study) {
           )
         }
       )
+
+      # ---------------------------------------------------------------------
+      # Data and custom plot tab
+      # ---------------------------------------------------------------------
+
+      custom_data <- shiny::reactive({
+        switch(
+          input$custom_data_source,
+
+          individual = tumor_plot_data(),
+
+          group_summary = group_summary_data(),
+
+          locf_summary = locf_summary_data(),
+
+          survival = survival_plot_data(),
+
+          stop("Unknown custom data source.", call. = FALSE)
+        )
+      })
+
+      output$custom_data_table <- DT::renderDT({
+        DT::datatable(
+          custom_data(),
+          rownames = FALSE,
+          options = list(
+            pageLength = 25,
+            lengthMenu = c(10, 25, 50, 100),
+            scrollX = TRUE,
+            autoWidth = TRUE
+          )
+        )
+      })
+
+      output$download_custom_data <- shiny::downloadHandler(
+        filename = function() {
+          paste0(
+            "tumor_model_",
+            input$custom_data_source,
+            "_",
+            Sys.Date(),
+            ".csv"
+          )
+        },
+        content = function(file) {
+          utils::write.csv(
+            custom_data(),
+            file,
+            row.names = FALSE,
+            na = ""
+          )
+        }
+      )
+
+      # This intentionally permits interactive R code for trusted users.
+      # The final expression must return a ggplot object.
+      custom_plot_object <- shiny::eventReactive(
+        input$run_custom_plot,
+        {
+          dat <- custom_data()
+
+          if (nrow(dat) == 0L) {
+            stop(
+              "The selected data source has no rows after filtering.",
+              call. = FALSE
+            )
+          }
+
+          code <- input$custom_plot_code
+
+          if (
+            length(code) != 1L ||
+            is.na(code) ||
+            !nzchar(trimws(code))
+          ) {
+            stop(
+              "Enter R code that returns a ggplot object.",
+              call. = FALSE
+            )
+          }
+
+          plot_environment <- new.env(parent = globalenv())
+
+          plot_environment$dat <- dat
+
+          result <- eval(
+            parse(text = code),
+            envir = plot_environment
+          )
+
+          if (!inherits(result, "ggplot")) {
+            stop(
+              paste(
+                "The custom code must return a ggplot object.",
+                "Ensure the final expression is the plot to display."
+              ),
+              call. = FALSE
+            )
+          }
+
+          result
+        },
+        ignoreInit = TRUE
+      )
+
+      output$custom_plot <- shiny::renderPlot({
+        tryCatch(
+          {
+            shiny::req(custom_plot_object())
+            custom_plot_object()
+          },
+          error = function(e) {
+            shiny::validate(shiny::need(FALSE, conditionMessage(e)))
+          }
+        )
+      })
 
       invisible(NULL)
     }

@@ -5,7 +5,10 @@
 #   * 05_drug.R
 #   * 05_drug_2ndpart.R
 #
-# Treatment groups are experiment-specific. Treatments, drugs, products,
+# Treatment groups, regimens, treatments, drugs, products, and lots
+# are shared central catalog records. Animal assignments and actual
+# dose administrations are experiment-specific.
+#
 # and lots are shared catalog records.
 #
 # Add .tm_treatment_public_methods to public = c(...) in
@@ -70,7 +73,6 @@
 
   group_pk <- .tm_group_pk(
     con = con,
-    experiment_id = experiment_id,
     treatment_group = treatment_group
   )
 
@@ -84,19 +86,15 @@
     "  ata.treatment_end_date,",
     "  ata.notes",
     "FROM animal_treatment_assignments AS ata",
-    "INNER JOIN treatment_groups AS tg",
-    "  ON tg.treatment_group_pk = ata.treatment_group_pk",
     "WHERE ata.animal_pk = ?",
-    "  AND ata.treatment_group_pk = ?",
-    "  AND tg.experiment_id = ?"
+    "  AND ata.treatment_group_pk = ?"
   )
-
+  
   params <- list(
     animal$animal_pk[[1L]],
-    group_pk,
-    experiment_id
+    group_pk
   )
-
+    
   if (!is.null(administration_date)) {
     administration_date <- .tm_treatment_date(
       administration_date,
@@ -245,7 +243,6 @@
 
 .tm_regimen_for_product_row <- function(
   con,
-  experiment_id,
   treatment_group,
   drug,
   company_name,
@@ -253,7 +250,6 @@
 ) {
   group_pk <- .tm_group_pk(
     con = con,
-    experiment_id = experiment_id,
     treatment_group = treatment_group
   )
 
@@ -279,21 +275,17 @@
       "  t.component_volume_ul,",
       "  t.final_injection_volume_ul",
       "FROM treatment_group_regimens AS r",
-      "INNER JOIN treatment_groups AS tg",
-      "  ON tg.treatment_group_pk = r.treatment_group_pk",
       "INNER JOIN treatments AS t",
       "  ON t.treatment_pk = r.treatment_pk",
       "WHERE r.treatment_group_pk = ?",
-      "  AND tg.experiment_id = ?",
       "  AND t.drug_product_pk = ?"
     ),
     params = list(
       group_pk,
-      experiment_id,
       product_pk
     )
   )
-
+    
   if (nrow(record) == 0L) {
     stop(
       "No regimen was found for treatment group `",
@@ -537,7 +529,6 @@
 
     group_pk <- .tm_group_pk(
       con = con,
-      experiment_id = experiment_id,
       treatment_group = treatment_group
     )
 
@@ -727,48 +718,47 @@
     )
 
     query <- paste(
-      "SELECT",
-      "  td.dose_pk,",
-      "  tg.experiment_id,",
-      "  td.animal_pk,",
-      "  a.animal_id,",
-      "  a.cage_id,",
-      "  tg.group_name AS treatment_group,",
-      "  tg.description AS treatment_description,",
-      "  t.treatment_name,",
-      "  d.drug,",
-      "  dp.company_name,",
-      "  dp.catalog_number,",
-      "  dl.lot_number,",
-      "  td.administration_date,",
-      "  td.dose,",
-      "  td.dose_unit,",
-      "  td.route,",
-      "  td.volume_ul,",
-      "  td.notes,",
-      "  td.created_at_utc,",
-      "  td.updated_at_utc",
-      "FROM treatment_doses AS td",
-      "INNER JOIN animal_treatment_assignments AS ata",
-      "  ON ata.assignment_pk = td.assignment_pk",
-      "INNER JOIN treatment_groups AS tg",
-      "  ON tg.treatment_group_pk = ata.treatment_group_pk",
-      "INNER JOIN animals AS a",
-      "  ON a.animal_pk = td.animal_pk",
-      "INNER JOIN experiment_animals AS ea",
-      "  ON ea.experiment_id = tg.experiment_id",
-      "  AND ea.animal_pk = td.animal_pk",
-      "INNER JOIN treatments AS t",
-      "  ON t.treatment_pk = td.treatment_pk",
-      "INNER JOIN drug_lots AS dl",
-      "  ON dl.drug_lot_pk = td.drug_lot_pk",
-      "INNER JOIN drug_products AS dp",
-      "  ON dp.drug_product_pk = dl.drug_product_pk",
-      "INNER JOIN drugs AS d",
-      "  ON d.drug_pk = dp.drug_pk",
-      "WHERE tg.experiment_id = ?"
-    )
-
+  "SELECT",
+  "  td.dose_pk,",
+  "  ea.experiment_id,",
+  "  td.animal_pk,",
+  "  a.animal_id,",
+  "  a.cage_id,",
+  "  tg.group_name AS treatment_group,",
+  "  tg.description AS treatment_description,",
+  "  t.treatment_name,",
+  "  d.drug,",
+  "  dp.company_name,",
+  "  dp.catalog_number,",
+  "  dl.lot_number,",
+  "  td.administration_date,",
+  "  td.dose,",
+  "  td.dose_unit,",
+  "  td.route,",
+  "  td.volume_ul,",
+  "  td.notes,",
+  "  td.created_at_utc,",
+  "  td.updated_at_utc",
+  "FROM treatment_doses AS td",
+  "INNER JOIN animal_treatment_assignments AS ata",
+  "  ON ata.assignment_pk = td.assignment_pk",
+  "INNER JOIN treatment_groups AS tg",
+  "  ON tg.treatment_group_pk = ata.treatment_group_pk",
+  "INNER JOIN animals AS a",
+  "  ON a.animal_pk = td.animal_pk",
+  "INNER JOIN experiment_animals AS ea",
+  "  ON ea.animal_pk = td.animal_pk",
+  "INNER JOIN treatments AS t",
+  "  ON t.treatment_pk = td.treatment_pk",
+  "INNER JOIN drug_lots AS dl",
+  "  ON dl.drug_lot_pk = td.drug_lot_pk",
+  "INNER JOIN drug_products AS dp",
+  "  ON dp.drug_product_pk = dl.drug_product_pk",
+  "INNER JOIN drugs AS d",
+  "  ON d.drug_pk = dp.drug_pk",
+  "WHERE ea.experiment_id = ?"
+)
+      
     params <- list(experiment_id)
 
     if (!is.null(animal_id)) {
@@ -950,7 +940,6 @@
 
     regimen <- .tm_regimen_for_product_row(
       con = con,
-      experiment_id = experiment_id,
       treatment_group = treatment_group,
       drug = drug,
       company_name = company_name,
