@@ -162,7 +162,7 @@ drug_catalog_ui <- function(id) {
               shiny::textInput(
                 inputId = ns("storage_conditions"),
                 label = "Storage conditions (optional)",
-                placeholder = "For example: Store at 4 °C"
+                placeholder = "For example: Store at 4 \u00b0C"
               ),
 
               shiny::textAreaInput(
@@ -269,7 +269,7 @@ drug_catalog_ui <- function(id) {
               shiny::textInput(
                 inputId = ns("lot_storage_location"),
                 label = "Storage location (optional)",
-                placeholder = "For example: 4 °C refrigerator, shelf 2"
+                placeholder = "For example: 4 \u00b0C refrigerator, shelf 2"
               ),
 
               shiny::textAreaInput(
@@ -373,7 +373,7 @@ drug_catalog_ui <- function(id) {
 
               shiny::numericInput(
                 inputId = ns("treatment_component_volume_ul"),
-                label = "Component volume (µL; optional)",
+                label = "Component volume (\u00b5L; optional)",
                 value = NA_real_,
                 min = 0
               ),
@@ -386,7 +386,7 @@ drug_catalog_ui <- function(id) {
 
               shiny::numericInput(
                 inputId = ns("treatment_final_injection_volume_ul"),
-                label = "Final injection volume (µL; optional)",
+                label = "Final injection volume (\u00b5L; optional)",
                 value = NA_real_,
                 min = 0
               ),
@@ -573,7 +573,7 @@ drug_catalog_server <- function(id, study) {
                   data$drug_name == "" |
                   data$drug_name == data$drug,
                 "",
-                paste0(" — ", data$drug_name)
+                paste0(" \u2014 ", data$drug_name)
               )
             )
           )
@@ -596,14 +596,14 @@ drug_catalog_server <- function(id, study) {
         } else {
           product_label <- paste0(
             data$drug,
-            " — ",
+            " \u2014 ",
             data$company_name,
-            " — ",
+            " \u2014 ",
             data$catalog_number,
             ifelse(
               is.na(data$product_name) | data$product_name == "",
               "",
-              paste0(" — ", data$product_name)
+              paste0(" \u2014 ", data$product_name)
             )
           )
 
@@ -1090,9 +1090,9 @@ drug_catalog_server <- function(id, study) {
             shiny::tags$p(
               paste0(
                 selected_lot$drug[[1L]],
-                " — ",
+                " \u2014 ",
                 selected_lot$company_name[[1L]],
-                " — ",
+                " \u2014 ",
                 selected_lot$catalog_number[[1L]]
               )
             ),

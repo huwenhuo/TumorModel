@@ -59,7 +59,7 @@ plotting_ui <- function(id, allow_custom_code = FALSE) {
 
             shiny::numericInput(
               inputId = ns("cap_volume_mm3"),
-              label = "Tumor-volume cap (mm³)",
+              label = "Tumor-volume cap (mm\u00b3)",
               value = 1000,
               min = 1,
               step = 50
@@ -543,7 +543,7 @@ plotting_ui <- function(id, allow_custom_code = FALSE) {
                         "  ggplot2::labs(",
                         "    title = 'Custom tumor-growth plot',",
                         "    x = 'Study day',",
-                        "    y = 'Tumor volume (mm³)',",
+                        "    y = 'Tumor volume (mm\u00b3)',",
                         "    color = 'Treatment'",
                         "  )",
                         sep = "\n"

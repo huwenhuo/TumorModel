@@ -1170,7 +1170,7 @@
       expand = ggplot2::expansion(mult = c(0, 0.03))
     ) +
     ggplot2::labs(
-      title = "Kaplan–Meier Time to Euthanasia by Treatment",
+      title = "Kaplan-Meier Time to Euthanasia by Treatment",
       subtitle = paste0(
         "Event = euthanasia/killing; + = right-censored at Day ",
         censor_day
@@ -1968,10 +1968,10 @@
 
     if (identical(error_bar, "sem")) {
       summary_data$error <- summary_data$sem
-      subtitle_text <- paste0(subtitle_text, " ± SEM")
+      subtitle_text <- paste0(subtitle_text, " \u00b1 SEM")
     } else if (identical(error_bar, "sd")) {
       summary_data$error <- summary_data$sd
-      subtitle_text <- paste0(subtitle_text, " ± SD")
+      subtitle_text <- paste0(subtitle_text, " \u00b1 SD")
     } else {
       summary_data$error <- 0
     }
@@ -2250,7 +2250,7 @@
           summary_label,
           " tumor volume",
           if (!is.null(error_label)) {
-            paste0(" ± ", error_label)
+            paste0(" \u00b1 ", error_label)
           } else {
             ""
           }

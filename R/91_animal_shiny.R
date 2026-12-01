@@ -212,7 +212,7 @@ animal_roster_ui <- function(id) {
 
               shiny::tags$p(
                 shiny::tags$strong("Volume formula: "),
-                "(largest dimension × smaller dimension²) / 2"
+                "(largest dimension \u00d7 smaller dimension\u00b2) / 2"
               ),
 
               shiny::tags$p(

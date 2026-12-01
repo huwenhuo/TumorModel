@@ -224,7 +224,7 @@
     
       normalize_header <- function(x) {
         x <- trimws(tolower(as.character(x)))
-        x <- gsub("³", "3", x, fixed = TRUE)
+        x <- gsub("\u00b3", "3", x, fixed = TRUE)
         gsub("[^a-z0-9]+", "", x)
       }
     
@@ -686,7 +686,7 @@
       # The system volume is always recalculated with the study-standard
       # formula via .tm_tumor_volume():
       #
-      #   volume = longest × shortest² / 2
+      #   volume = longest x shortest^2 / 2
       # ---------------------------------------------------------------------------
     
       measurement_blocks <- lapply(

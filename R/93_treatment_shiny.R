@@ -346,7 +346,7 @@ treatment_admin_ui <- function(id) {
 
               shiny::numericInput(
                 inputId = ns("dose_volume_ul"),
-                label = "Injection volume (µL; optional)",
+                label = "Injection volume (\u00b5L; optional)",
                 value = NA_real_,
                 min = 0
               ),
@@ -522,7 +522,7 @@ treatment_admin_server <- function(id, study) {
             ifelse(
               is.na(data$description) | data$description == "",
               data$group_name,
-              paste0(data$group_name, " — ", data$description)
+              paste0(data$group_name, " \u2014 ", data$description)
             )
           )
         }
@@ -592,7 +592,7 @@ treatment_admin_server <- function(id, study) {
             data$treatment_name,
             paste0(
               data$treatment_name,
-              " — ",
+              " \u2014 ",
               data$drug,
               " ",
               data$treatment_dose,
@@ -637,7 +637,7 @@ treatment_admin_server <- function(id, study) {
             data$treatment_name,
             paste0(
               data$treatment_name,
-              " — ",
+              " \u2014 ",
               data$drug,
               " ",
               data$treatment_dose,
