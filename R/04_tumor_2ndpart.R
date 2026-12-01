@@ -73,12 +73,7 @@
         )
       }
 
-      longest_dimension_mm <- max(length_mm, width_mm)
-      shortest_dimension_mm <- min(length_mm, width_mm)
-
-      volume_mm3 <- (
-        longest_dimension_mm * shortest_dimension_mm^2
-      ) / 2
+      volume_mm3 <- .tm_tumor_volume(length_mm, width_mm)
 
       con <- private$connect()
       on.exit(DBI::dbDisconnect(con), add = TRUE)
@@ -340,12 +335,7 @@
         notes <- private$nullable_text(notes)
       }
 
-      longest_dimension_mm <- max(length_mm, width_mm)
-      shortest_dimension_mm <- min(length_mm, width_mm)
-
-      volume_mm3 <- (
-        longest_dimension_mm * shortest_dimension_mm^2
-      ) / 2
+      volume_mm3 <- .tm_tumor_volume(length_mm, width_mm)
 
       now <- .tm_now_utc()
 
@@ -821,9 +811,12 @@
         )
       }
 
+      # Study-standard volume (see .tm_tumor_volume): the two caliper
+      # dimensions are unordered. With a third depth dimension, the plain
+      # product / 2 is order-independent and kept as-is.
       volume_values <- ifelse(
         is.na(depth_values),
-        (length_values * width_values^2) / 2,
+        .tm_tumor_volume(length_values, width_values),
         (length_values * width_values * depth_values) / 2
       )
 

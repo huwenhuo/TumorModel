@@ -683,9 +683,10 @@
       # Create long-format tumor measurements.
       #
       # The Excel-entered TV is preserved only for audit/reconciliation.
-      # The system volume is always recalculated:
+      # The system volume is always recalculated with the study-standard
+      # formula via .tm_tumor_volume():
       #
-      #   volume = length × width² / 2
+      #   volume = longest × shortest² / 2
       # ---------------------------------------------------------------------------
     
       measurement_blocks <- lapply(
@@ -709,9 +710,7 @@
             animal_data[[columns[[4L]]]]
           )
     
-          source_volume_mm3 <- length_mm *
-            (width_mm ^ 2) /
-            2
+          source_volume_mm3 <- .tm_tumor_volume(length_mm, width_mm)
     
           data.frame(
             cage_id = cage_ids,
@@ -1416,15 +1415,26 @@
 
     print(allocation, row.names = FALSE)
 
-    for (i in seq_len(nrow(allocation))) {
-      self$assign_animal_to_treatment_group(
-        animal_id = allocation$animal_id[[i]],
-        treatment_group = allocation$treatment_group[[i]],
-        assignment_date = assignment_date,
-        treatment_start_date = treatment_start_date,
-        user_id = user_id
-      )
-    }
+    # Single transaction: either every assignment lands or none does.
+    con <- private$connect()
+    on.exit(DBI::dbDisconnect(con), add = TRUE)
+
+    .tm_ensure_treatment_schema(con)
+
+    DBI::dbWithTransaction(con, {
+      for (i in seq_len(nrow(allocation))) {
+        self$assign_animal_to_treatment_group(
+          animal_id = allocation$animal_id[[i]],
+          treatment_group = allocation$treatment_group[[i]],
+          assignment_date = assignment_date,
+          treatment_start_date = treatment_start_date,
+          user_id = user_id,
+          .con = con
+        )
+      }
+    })
+
+    private$touch_project()
 
     allocation$assignment_date <- as.Date(assignment_date)
 
@@ -1895,25 +1905,36 @@
       return(invisible(doses_to_record))
     }
 
-    for (i in seq_len(nrow(doses_to_record))) {
-      dose_row <- doses_to_record[i, , drop = FALSE]
+    # Single transaction: either every dose lands or none does.
+    con <- private$connect()
+    on.exit(DBI::dbDisconnect(con), add = TRUE)
 
-      self$record_dose(
-        animal_id = dose_row$animal_id[[1L]],
-        treatment_group = dose_row$treatment_group[[1L]],
-        drug = dose_row$drug[[1L]],
-        company_name = dose_row$company_name[[1L]],
-        catalog_number = dose_row$catalog_number[[1L]],
-        lot_number = dose_row$lot_number[[1L]],
-        administration_date = dose_row$administration_date[[1L]],
-        dose = dose_row$dose[[1L]],
-        dose_unit = dose_row$dose_unit[[1L]],
-        route = dose_row$actual_route[[1L]],
-        volume_ul = dose_row$actual_volume_ul[[1L]],
-        notes = dose_row$actual_notes[[1L]],
-        user_id = user_id
-      )
-    }
+    .tm_ensure_treatment_schema(con)
+
+    DBI::dbWithTransaction(con, {
+      for (i in seq_len(nrow(doses_to_record))) {
+        dose_row <- doses_to_record[i, , drop = FALSE]
+
+        self$record_dose(
+          animal_id = dose_row$animal_id[[1L]],
+          treatment_group = dose_row$treatment_group[[1L]],
+          drug = dose_row$drug[[1L]],
+          company_name = dose_row$company_name[[1L]],
+          catalog_number = dose_row$catalog_number[[1L]],
+          lot_number = dose_row$lot_number[[1L]],
+          administration_date = dose_row$administration_date[[1L]],
+          dose = dose_row$dose[[1L]],
+          dose_unit = dose_row$dose_unit[[1L]],
+          route = dose_row$actual_route[[1L]],
+          volume_ul = dose_row$actual_volume_ul[[1L]],
+          notes = dose_row$actual_notes[[1L]],
+          user_id = user_id,
+          .con = con
+        )
+      }
+    })
+
+    private$touch_project()
 
     message(
       "\nRecorded ",
@@ -2127,25 +2148,36 @@
       return(invisible(doses_to_import))
     }
 
-    for (i in seq_len(nrow(doses_to_import))) {
-      dose_row <- doses_to_import[i, , drop = FALSE]
+    # Single transaction: either every dose lands or none does.
+    con <- private$connect()
+    on.exit(DBI::dbDisconnect(con), add = TRUE)
 
-      self$record_dose(
-        animal_id = dose_row$animal_id[[1L]],
-        treatment_group = dose_row$treatment_group[[1L]],
-        drug = dose_row$drug[[1L]],
-        company_name = dose_row$company_name[[1L]],
-        catalog_number = dose_row$catalog_number[[1L]],
-        lot_number = dose_row$lot_number[[1L]],
-        administration_date = dose_row$administration_date[[1L]],
-        dose = dose_row$dose[[1L]],
-        dose_unit = dose_row$dose_unit[[1L]],
-        route = dose_row$route[[1L]],
-        volume_ul = dose_row$volume_ul[[1L]],
-        notes = dose_row$notes[[1L]],
-        user_id = user_id
-      )
-    }
+    .tm_ensure_treatment_schema(con)
+
+    DBI::dbWithTransaction(con, {
+      for (i in seq_len(nrow(doses_to_import))) {
+        dose_row <- doses_to_import[i, , drop = FALSE]
+
+        self$record_dose(
+          animal_id = dose_row$animal_id[[1L]],
+          treatment_group = dose_row$treatment_group[[1L]],
+          drug = dose_row$drug[[1L]],
+          company_name = dose_row$company_name[[1L]],
+          catalog_number = dose_row$catalog_number[[1L]],
+          lot_number = dose_row$lot_number[[1L]],
+          administration_date = dose_row$administration_date[[1L]],
+          dose = dose_row$dose[[1L]],
+          dose_unit = dose_row$dose_unit[[1L]],
+          route = dose_row$route[[1L]],
+          volume_ul = dose_row$volume_ul[[1L]],
+          notes = dose_row$notes[[1L]],
+          user_id = user_id,
+          .con = con
+        )
+      }
+    })
+
+    private$touch_project()
 
     message(
       "\nImported ",

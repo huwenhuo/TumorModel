@@ -477,6 +477,9 @@
 
 
   #' Assign an Active-Experiment Animal to a Treatment Group
+  #'
+  #' @param .con Internal: an open connection to reuse when the caller
+  #'   manages the transaction (bulk imports). NULL opens its own.
   assign_animal_to_treatment_group = function(
     animal_id,
     treatment_group,
@@ -484,7 +487,8 @@
     assignment_date = treatment_start_date,
     treatment_end_date = NULL,
     notes = NULL,
-    user_id = .tm_default_user_id()
+    user_id = .tm_default_user_id(),
+    .con = NULL
   ) {
     treatment_start_date <- .tm_treatment_date(
       treatment_start_date,
@@ -511,10 +515,14 @@
       )
     }
 
-    con <- private$connect()
-    on.exit(DBI::dbDisconnect(con), add = TRUE)
+    if (is.null(.con)) {
+      con <- private$connect()
+      on.exit(DBI::dbDisconnect(con), add = TRUE)
 
-    .tm_ensure_treatment_schema(con)
+      .tm_ensure_treatment_schema(con)
+    } else {
+      con <- .con
+    }
 
     experiment_id <- .tm_get_active_experiment_id(
       con = con,
@@ -561,7 +569,9 @@
       )
     )
 
-    private$touch_project()
+    if (is.null(.con)) {
+      private$touch_project()
+    }
 
     invisible(self)
   },
@@ -845,7 +855,8 @@
     route = NULL,
     volume_ul = NULL,
     notes = NULL,
-    user_id = .tm_default_user_id()
+    user_id = .tm_default_user_id(),
+    .con = NULL
   ) {
     animal_id <- .tm_text(
       animal_id,
@@ -907,10 +918,14 @@
       required = TRUE
     )
 
-    con <- private$connect()
-    on.exit(DBI::dbDisconnect(con), add = TRUE)
+    if (is.null(.con)) {
+      con <- private$connect()
+      on.exit(DBI::dbDisconnect(con), add = TRUE)
 
-    .tm_ensure_treatment_schema(con)
+      .tm_ensure_treatment_schema(con)
+    } else {
+      con <- .con
+    }
 
     experiment_id <- .tm_get_active_experiment_id(
       con = con,
@@ -1028,7 +1043,9 @@
       )
     )
 
-    private$touch_project()
+    if (is.null(.con)) {
+      private$touch_project()
+    }
 
     invisible(self)
   },

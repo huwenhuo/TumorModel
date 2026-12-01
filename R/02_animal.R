@@ -650,6 +650,27 @@
             animal_pk
           )
         )
+      } else {
+        # Clearing the killed date must also restore the active-experiment
+        # enrollment status, otherwise the animal stays 'Killed' in plots
+        # and alive_only filters even though it has no killed date.
+        DBI::dbExecute(
+          con,
+          paste(
+            "UPDATE experiment_animals",
+            "SET status = 'Active',",
+            "removal_date = NULL,",
+            "updated_at_utc = ?",
+            "WHERE experiment_id = ?",
+            "AND animal_pk = ?",
+            "AND status = 'Killed'"
+          ),
+          params = list(
+            now,
+            experiment_id,
+            animal_pk
+          )
+        )
       }
     })
 

@@ -4,6 +4,20 @@
 #
 # All methods in this file use the current user's active experiment.
 
+# Study-standard tumor volume (ellipsoid approximation):
+#   volume_mm3 = longest_dimension_mm * shortest_dimension_mm^2 / 2
+#
+# The two caliper dimensions are unordered: whichever of length_mm/width_mm
+# is larger is treated as the longest dimension. Every code path that
+# derives a volume (single measurements, updates, CSV and Excel imports)
+# must use this helper so stored volumes stay consistent.
+.tm_tumor_volume <- function(length_mm, width_mm) {
+  longest_dimension_mm <- pmax(length_mm, width_mm)
+  shortest_dimension_mm <- pmin(length_mm, width_mm)
+
+  (longest_dimension_mm * shortest_dimension_mm^2) / 2
+}
+
 .tm_tumor_public_methods <- list(
 
   #' Return Tumors in the Active Experiment

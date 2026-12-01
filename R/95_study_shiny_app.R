@@ -135,18 +135,6 @@ study_app_server <- function(input, output, session, study) {
     shiny::stopApp()
   })
 
-  # Future modules will be enabled here:
-  #
-  # drug_catalog_server(
-  #   id = "drug_catalog",
-  #   study = study
-  # )
-  #
-  # treatment_admin_server(
-  #   id = "treatment_admin",
-  #   study = study
-  # )
-
   invisible(NULL)
 }
 

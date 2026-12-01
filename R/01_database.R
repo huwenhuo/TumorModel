@@ -1192,7 +1192,11 @@
     description <- trimws(description)
   }
     
-  if (!is.null(study_start_date)) {
+  # NULL must become NA_character_ before parameter binding: DBI rejects
+  # zero-length (NULL) bound parameters.
+  if (is.null(study_start_date)) {
+    study_start_date <- NA_character_
+  } else {
     study_start_date <- as.Date(study_start_date)
 
     if (length(study_start_date) != 1L || is.na(study_start_date)) {
@@ -1205,7 +1209,9 @@
     study_start_date <- as.character(study_start_date)
   }
 
-  if (!is.null(inoculation_date)) {
+  if (is.null(inoculation_date)) {
+    inoculation_date <- NA_character_
+  } else {
     inoculation_date <- as.Date(inoculation_date)
 
     if (length(inoculation_date) != 1L || is.na(inoculation_date)) {
