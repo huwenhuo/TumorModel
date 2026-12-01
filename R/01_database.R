@@ -133,11 +133,181 @@
   )
 }
 
+# Migrate `treatment_groups` from the older per-experiment schema
+# (experiment_id NOT NULL, UNIQUE(experiment_id, group_name)) to the central
+# catalog schema (experiment_id nullable provenance, UNIQUE(group_name)).
+#
+# Duplicate group names across experiments are merged: the lowest
+# treatment_group_pk survives, and regimen/assignment rows are repointed to
+# it. Idempotent: databases already on the new schema are left untouched.
+.tm_migrate_central_groups <- function(con) {
+  if (!.tm_table_exists(con, "treatment_groups")) {
+    return(invisible(FALSE))
+  }
+
+  cols <- DBI::dbGetQuery(con, "PRAGMA table_info(treatment_groups)")
+  experiment_col <- cols[cols$name == "experiment_id", , drop = FALSE]
+
+  old_schema <-
+    nrow(experiment_col) == 1L &&
+      isTRUE(as.logical(experiment_col$notnull[[1L]]))
+
+  if (!old_schema) {
+    return(invisible(FALSE))
+  }
+
+  # PRAGMA foreign_keys is a no-op inside a transaction, so it is toggled
+  # outside the rebuild transaction.
+  DBI::dbExecute(con, "PRAGMA foreign_keys = OFF")
+
+  ok <- tryCatch(
+    {
+      DBI::dbWithTransaction(con, {
+        # ------------------------------------------------------------------
+        # 1. Merge duplicate group names, keeping the lowest pk per name.
+        # ------------------------------------------------------------------
+        duplicate_names <- DBI::dbGetQuery(
+          con,
+          paste(
+            "SELECT group_name, MIN(treatment_group_pk) AS keep_pk",
+            "FROM treatment_groups",
+            "GROUP BY group_name",
+            "HAVING COUNT(*) > 1"
+          )
+        )
+
+        for (i in seq_len(nrow(duplicate_names))) {
+          group_name <- duplicate_names$group_name[[i]]
+          keep_pk <- duplicate_names$keep_pk[[i]]
+
+          # Regimens whose treatment the surviving group does not have yet
+          # move over; the rest are dropped as duplicates.
+          DBI::dbExecute(
+            con,
+            paste(
+              "DELETE FROM treatment_group_regimens",
+              "WHERE treatment_group_pk != ?",
+              "AND treatment_group_pk IN (",
+              "  SELECT treatment_group_pk FROM treatment_groups",
+              "  WHERE group_name = ?",
+              ")",
+              "AND treatment_pk NOT IN (",
+              "  SELECT treatment_pk FROM treatment_group_regimens",
+              "  WHERE treatment_group_pk = ?",
+              ")"
+            ),
+            params = list(keep_pk, group_name, keep_pk)
+          )
+
+          DBI::dbExecute(
+            con,
+            paste(
+              "DELETE FROM treatment_group_regimens",
+              "WHERE treatment_group_pk IN (",
+              "  SELECT treatment_group_pk FROM treatment_groups",
+              "  WHERE group_name = ? AND treatment_group_pk != ?",
+              ")"
+            ),
+            params = list(group_name, keep_pk)
+          )
+
+          DBI::dbExecute(
+            con,
+            paste(
+              "UPDATE animal_treatment_assignments",
+              "SET treatment_group_pk = ?",
+              "WHERE treatment_group_pk IN (",
+              "  SELECT treatment_group_pk FROM treatment_groups",
+              "  WHERE group_name = ? AND treatment_group_pk != ?",
+              ")"
+            ),
+            params = list(keep_pk, group_name, keep_pk)
+          )
+
+          DBI::dbExecute(
+            con,
+            paste(
+              "DELETE FROM treatment_groups",
+              "WHERE group_name = ? AND treatment_group_pk != ?"
+            ),
+            params = list(group_name, keep_pk)
+          )
+        }
+
+        # ------------------------------------------------------------------
+        # 2. Rebuild the table with the central-catalog schema.
+        # ------------------------------------------------------------------
+        DBI::dbExecute(
+          con,
+          paste(
+            "CREATE TABLE treatment_groups_central (",
+            "treatment_group_pk INTEGER PRIMARY KEY,",
+            "experiment_id TEXT,",
+            "group_name TEXT NOT NULL UNIQUE,",
+            "description TEXT,",
+            "notes TEXT,",
+            "created_at_utc TEXT NOT NULL,",
+            "updated_at_utc TEXT NOT NULL,",
+            "FOREIGN KEY (experiment_id)",
+            "  REFERENCES experiments(experiment_id)",
+            "  ON DELETE SET NULL",
+            ")"
+          )
+        )
+
+        DBI::dbExecute(
+          con,
+          paste(
+            "INSERT INTO treatment_groups_central (",
+            "treatment_group_pk, experiment_id, group_name, description,",
+            "notes, created_at_utc, updated_at_utc",
+            ")",
+            "SELECT treatment_group_pk, experiment_id, group_name,",
+            "description, notes, created_at_utc, updated_at_utc",
+            "FROM treatment_groups"
+          )
+        )
+
+        DBI::dbExecute(
+          con,
+          "DROP INDEX IF EXISTS idx_treatment_groups_experiment"
+        )
+
+        DBI::dbExecute(con, "DROP TABLE treatment_groups")
+
+        DBI::dbExecute(
+          con,
+          "ALTER TABLE treatment_groups_central RENAME TO treatment_groups"
+        )
+      })
+
+      TRUE
+    },
+    error = function(e) conditionMessage(e)
+  )
+
+  DBI::dbExecute(con, "PRAGMA foreign_keys = ON")
+
+  if (!identical(ok, TRUE)) {
+    stop(
+      "Failed to migrate treatment_groups to the central catalog: ",
+      ok,
+      call. = FALSE
+    )
+  }
+
+  invisible(TRUE)
+}
+
 .tm_initialize_schema <- function(con) {
   DBI::dbExecute(
     con,
     "PRAGMA foreign_keys = ON"
   )
+
+  # Migrate databases created with the older per-experiment treatment-group
+  # schema to the central catalog before (re-)creating tables.
+  .tm_migrate_central_groups(con)
 
   # ---------------------------------------------------------------------------
   # Users and experiments
@@ -532,13 +702,13 @@
   )
 
   # ---------------------------------------------------------------------------
-  # Legacy treatment groups and regimens
+  # Central treatment groups and regimens
   #
-  # This remains globally scoped temporarily so your existing treatment code
-  # continues to work. The next major migration should rebuild this table with
-  # experiment_id and scoped uniqueness:
-  #
-  # UNIQUE(experiment_id, group_name)
+  # Treatment groups are a central catalog shared by all experiments, like
+  # the drug and treatment tables. `experiment_id` records which experiment
+  # first created the group (provenance only) and may be NULL. Group names
+  # are globally unique. Databases created with the older per-experiment
+  # schema are migrated by .tm_migrate_central_groups().
   # ---------------------------------------------------------------------------
 
   DBI::dbExecute(
@@ -546,16 +716,15 @@
     paste(
       "CREATE TABLE IF NOT EXISTS treatment_groups (",
       "treatment_group_pk INTEGER PRIMARY KEY,",
-      "experiment_id TEXT NOT NULL,",
-      "group_name TEXT NOT NULL,",
+      "experiment_id TEXT,",
+      "group_name TEXT NOT NULL UNIQUE,",
       "description TEXT,",
       "notes TEXT,",
       "created_at_utc TEXT NOT NULL,",
       "updated_at_utc TEXT NOT NULL,",
       "FOREIGN KEY (experiment_id)",
       "  REFERENCES experiments(experiment_id)",
-      "  ON DELETE CASCADE,",
-      "UNIQUE (experiment_id, group_name)",
+      "  ON DELETE SET NULL",
       ")"
     )
   )
@@ -657,22 +826,6 @@
   # ---------------------------------------------------------------------------
   # Indexes
   # ---------------------------------------------------------------------------
-  DBI::dbExecute(
-    con,
-    paste(
-      "CREATE INDEX IF NOT EXISTS idx_treatment_groups_experiment",
-      "ON treatment_groups(experiment_id, group_name)"
-    )
-  )
-    
-  DBI::dbExecute(
-    con,
-    paste(
-      "CREATE INDEX IF NOT EXISTS idx_treatment_groups_experiment",
-      "ON treatment_groups(experiment_id, group_name)"
-    )
-  )
-    
   DBI::dbExecute(
     con,
     paste(
@@ -778,7 +931,25 @@
     "PRAGMA foreign_keys = ON"
   )
 
-  .tm_initialize_schema(con)
+  # Fast path: on databases that already carry the full treatment schema
+  # (the common case; .tm_initialize_schema runs when the project opens),
+  # skip re-running every CREATE TABLE/INDEX statement. This keeps bulk
+  # import and dose-recording loops from repeating ~40 DDL statements
+  # per row.
+  treatment_tables <- c(
+    "drugs",
+    "drug_products",
+    "drug_lots",
+    "treatments",
+    "treatment_groups",
+    "treatment_group_regimens",
+    "animal_treatment_assignments",
+    "treatment_doses"
+  )
+
+  if (!all(treatment_tables %in% DBI::dbListTables(con))) {
+    .tm_initialize_schema(con)
+  }
 
   .tm_require_treatment_columns(
     con = con,

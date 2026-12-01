@@ -7,9 +7,9 @@
 #
 # Treatment groups, regimens, treatments, drugs, products, and lots
 # are shared central catalog records. Animal assignments and actual
-# dose administrations are experiment-specific.
-#
-# and lots are shared catalog records.
+# dose administrations are experiment-specific: an assignment belongs
+# to the experiment the animal is enrolled in, never to a catalog
+# record's provenance experiment.
 #
 # Add .tm_treatment_public_methods to public = c(...) in
 # R/90_tumormodel_project.R.
@@ -365,9 +365,10 @@
       "INNER JOIN treatment_groups AS tg",
       "  ON tg.treatment_group_pk = ata.treatment_group_pk",
       "INNER JOIN experiment_animals AS ea",
-      "  ON ea.experiment_id = tg.experiment_id",
-      "  AND ea.animal_pk = ata.animal_pk",
-      "WHERE tg.experiment_id = ?"
+      "  ON ea.animal_pk = ata.animal_pk",
+      # Treatment groups are central; an assignment belongs to the experiment
+      # the animal is enrolled in, not to the group's provenance experiment.
+      "WHERE ea.experiment_id = ?"
     )
 
     params <- list(experiment_id)

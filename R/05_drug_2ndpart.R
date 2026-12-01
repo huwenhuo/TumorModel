@@ -80,112 +80,132 @@
 
   list(
 
-    #' Return Treatment Groups in the Active Experiment
+    #' Return the Central Treatment Group Catalog
     #'
-    #' @param user_id User whose active experiment will be used.
+    #' Treatment groups are shared by all experiments in the study.
+    #'
+    #' @param user_id Accepted for backward compatibility; ignored.
     #'
     #' @return A data frame of treatment groups.
-    treatment_groups = function() {
-  con <- private$connect()
-  on.exit(DBI::dbDisconnect(con), add = TRUE)
+    treatment_groups = function(user_id = .tm_default_user_id()) {
+      con <- private$connect()
+      on.exit(DBI::dbDisconnect(con), add = TRUE)
 
-  .tm_ensure_treatment_schema(con)
+      .tm_ensure_treatment_schema(con)
 
-  DBI::dbGetQuery(
-    con,
-    paste(
-      "SELECT",
-      "treatment_group_pk,",
-      "group_name,",
-      "description,",
-      "notes,",
-      "created_at_utc,",
-      "updated_at_utc",
-      "FROM treatment_groups",
-      "ORDER BY group_name"
-    )
-  )
-},
-
-
-    #' Add a Treatment Group to the Active Experiment
-    #'
-    #' @param treatment_group Group name, for example `"g1"` or `"Vehicle"`.
-    #' @param description Optional descriptive label, for example `"PBS"`.
-    #' @param notes Optional notes.
-    #' @param user_id User whose active experiment will be used.
-    #'
-    #' @return Invisibly, the current TumorModelProject object.
-add_treatment_group = function(
-  treatment_group,
-  description = NULL,
-  notes = NULL
-) {
-  treatment_group <- .tm_text(
-    treatment_group,
-    "treatment_group",
-    required = TRUE
-  )
-
-  con <- private$connect()
-  on.exit(DBI::dbDisconnect(con), add = TRUE)
-
-  .tm_ensure_treatment_schema(con)
-
-  now <- .tm_now_utc()
-
-  tryCatch(
-    {
-      DBI::dbExecute(
+      DBI::dbGetQuery(
         con,
         paste(
-          "INSERT INTO treatment_groups (",
+          "SELECT",
+          "treatment_group_pk,",
           "group_name,",
           "description,",
           "notes,",
           "created_at_utc,",
           "updated_at_utc",
-          ") VALUES (?, ?, ?, ?, ?)"
-        ),
-        params = list(
-          treatment_group,
-          .tm_text(description, "description"),
-          .tm_text(notes, "notes"),
-          now,
-          now
+          "FROM treatment_groups",
+          "ORDER BY group_name"
         )
       )
     },
-    error = function(e) {
-      if (grepl(
-        "UNIQUE constraint failed",
-        conditionMessage(e),
-        fixed = TRUE
-      )) {
-        stop(
-          "A central treatment group named `",
-          treatment_group,
-          "` already exists.",
-          call. = FALSE
-        )
-      }
 
-      stop(e)
-    }
-  )
+    #' Add a Treatment Group to the Central Catalog
+    #'
+    #' Treatment groups are shared by all experiments in the study. The
+    #' current active experiment, when one is set, is recorded as
+    #' provenance only.
+    #'
+    #' @param treatment_group Group name, for example `"g1"` or `"Vehicle"`.
+    #'   Group names are unique across the whole study.
+    #' @param description Optional descriptive label, for example `"PBS"`.
+    #' @param notes Optional notes.
+    #'
+    #' @return Invisibly, the current TumorModelProject object.
+    add_treatment_group = function(
+      treatment_group,
+      description = NULL,
+      notes = NULL
+    ) {
+      treatment_group <- .tm_text(
+        treatment_group,
+        "treatment_group",
+        required = TRUE
+      )
 
-  private$touch_project()
-  invisible(self)
-},
+      con <- private$connect()
+      on.exit(DBI::dbDisconnect(con), add = TRUE)
+
+      .tm_ensure_treatment_schema(con)
+
+      now <- .tm_now_utc()
+
+      # Provenance only: record which experiment created the group when one
+      # is active, but never require an active experiment for catalog rows.
+      provenance_experiment_id <- tryCatch(
+        .tm_get_active_experiment_id(
+          con = con,
+          minimum_role = "viewer"
+        ),
+        error = function(e) NA_character_
+      )
+
+      tryCatch(
+        {
+          DBI::dbExecute(
+            con,
+            paste(
+              "INSERT INTO treatment_groups (",
+              "experiment_id,",
+              "group_name,",
+              "description,",
+              "notes,",
+              "created_at_utc,",
+              "updated_at_utc",
+              ") VALUES (?, ?, ?, ?, ?, ?)"
+            ),
+            params = list(
+              provenance_experiment_id,
+              treatment_group,
+              .tm_text(description, "description"),
+              .tm_text(notes, "notes"),
+              now,
+              now
+            )
+          )
+        },
+        error = function(e) {
+          if (grepl(
+            "UNIQUE constraint failed",
+            conditionMessage(e),
+            fixed = TRUE
+          )) {
+            stop(
+              "A central treatment group named `",
+              treatment_group,
+              "` already exists.",
+              call. = FALSE
+            )
+          }
+
+          stop(e)
+        }
+      )
+
+      private$touch_project()
+      invisible(self)
+    },
 
 
-    #' Return Regimens for Treatment Groups in the Active Experiment
+    #' Return Regimens for the Central Treatment Group Catalog
     #'
     #' @param treatment_group Optional treatment-group name.
-    #' @param user_id User whose active experiment will be used.
+    #' @param user_id Accepted for backward compatibility; ignored.
     #'
     #' @return A data frame of treatment group regimen records.
-    treatment_group_regimens = function(treatment_group = NULL) {
+    treatment_group_regimens = function(
+      treatment_group = NULL,
+      user_id = .tm_default_user_id()
+    ) {
       con <- private$connect()
       on.exit(DBI::dbDisconnect(con), add = TRUE)
     
@@ -261,16 +281,16 @@ add_treatment_group = function(
     
       DBI::dbGetQuery(con, query)
     },
-    #' Add a Reusable Treatment to an Active-Experiment Treatment Group
+    #' Add a Reusable Treatment to a Central Treatment Group
     #'
-    #' @param treatment_group Group name in the active experiment.
+    #' @param treatment_group Group name in the central catalog.
     #' @param treatment_name Existing global treatment definition.
     #' @param display_order Positive integer controlling display order.
     #' @param schedule_description Optional schedule text.
     #' @param start_day Optional study day at which the regimen begins.
     #' @param end_day Optional study day at which the regimen ends.
     #' @param notes Optional regimen notes.
-    #' @param user_id User whose active experiment will be used.
+    #' @param user_id Accepted for backward compatibility; ignored.
     #'
     #' @return Invisibly, the current TumorModelProject object.
     add_treatment_to_group = function(
@@ -333,12 +353,6 @@ add_treatment_group = function(
 
       .tm_ensure_treatment_schema(con)
 
-      experiment_id <- .tm_get_active_experiment_id(
-        con = con,
-        user_id = user_id,
-        minimum_role = "editor"
-      )
-
       group_pk <- .tm_group_pk(
         con = con,
         treatment_group = treatment_group
@@ -395,7 +409,7 @@ add_treatment_group = function(
               treatment_name,
               "` is already assigned to treatment group `",
               treatment_group,
-              "` in the active experiment.",
+              "` in the central catalog.",
               call. = FALSE
             )
           }
@@ -410,7 +424,7 @@ add_treatment_group = function(
     },
 
 
-    #' Remove a Treatment from an Active-Experiment Treatment Group
+    #' Remove a Treatment from a Central Treatment Group
     remove_treatment_from_group = function(
       treatment_group,
       treatment_name,
@@ -450,7 +464,7 @@ add_treatment_group = function(
           treatment_name,
           "` is not assigned to treatment group `",
           treatment_group,
-          "` in the active experiment.",
+          "` in the central catalog.",
           call. = FALSE
         )
       }
@@ -461,7 +475,7 @@ add_treatment_group = function(
     },
 
 
-    #' Update an Active-Experiment Treatment Group Regimen
+    #' Update a Central Treatment Group Regimen
     update_treatment_group_regimen = function(
       treatment_group,
       treatment_name,
