@@ -19,6 +19,9 @@
     #' @param width_mm Perpendicular tumor dimension in millimeters.
     #' @param notes Optional measurement notes.
     #' @param user_id User whose active experiment will be used.
+    #' @param .con Internal: an open connection to reuse when the caller
+    #'   manages the transaction (bulk entry in the Shiny app). NULL opens
+    #'   its own.
     #'
     #' @return Invisibly, the current TumorModelProject object.
     add_tumor_measurement = function(
@@ -27,7 +30,8 @@
       length_mm,
       width_mm,
       notes = NULL,
-      user_id = .tm_default_user_id()
+      user_id = .tm_default_user_id(),
+      .con = NULL
     ) {
       tumor_pk <- suppressWarnings(as.integer(tumor_pk))
       measurement_date <- private$nullable_text(measurement_date)
@@ -75,8 +79,12 @@
 
       volume_mm3 <- .tm_tumor_volume(length_mm, width_mm)
 
-      con <- private$connect()
-      on.exit(DBI::dbDisconnect(con), add = TRUE)
+      if (is.null(.con)) {
+        con <- private$connect()
+        on.exit(DBI::dbDisconnect(con), add = TRUE)
+      } else {
+        con <- .con
+      }
 
       experiment_id <- .tm_get_active_experiment_id(
         con = con,
@@ -149,7 +157,9 @@
         }
       )
 
-      private$touch_project()
+      if (is.null(.con)) {
+        private$touch_project()
+      }
 
       invisible(self)
     },

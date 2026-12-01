@@ -5,10 +5,14 @@
 #' ggplot panel for trusted users.
 #'
 #' @param id Shiny module identifier.
+#' @param allow_custom_code Logical. If `TRUE`, show the custom R/ggplot
+#'   code editor. The code runs **on the server with the server's
+#'   permissions**, so only enable this when everyone who can reach the app
+#'   is trusted. Default `FALSE`.
 #'
 #' @return A Shiny tag list.
 #' @export
-plotting_ui <- function(id) {
+plotting_ui <- function(id, allow_custom_code = FALSE) {
   ns <- shiny::NS(id)
 
   shiny::tagList(
@@ -500,52 +504,74 @@ plotting_ui <- function(id) {
               shiny::column(
                 width = 7,
 
-                shiny::wellPanel(
-                  shiny::h4("Custom R / ggplot code"),
+                if (isTRUE(allow_custom_code)) {
+                  shiny::wellPanel(
+                    shiny::h4("Custom R / ggplot code"),
 
-                  shiny::tags$p(
-                    "Enter R code that returns a ",
-                    shiny::tags$code("ggplot"),
-                    " object. The selected data are available as ",
-                    shiny::tags$code("dat"),
-                    "."
-                  ),
+                    shiny::tags$p(
+                      class = "text-danger small",
+                      "Warning: this code runs on the server with the ",
+                      "server's permissions. Enable only for trusted users."
+                    ),
 
-                  shiny::textAreaInput(
-                    inputId = ns("custom_plot_code"),
-                    label = "Custom plot code",
-                    rows = 14,
-                    width = "100%",
-                    value = paste(
-                      "ggplot2::ggplot(",
-                      "  dat,",
-                      "  ggplot2::aes(",
-                      "    x = day,",
-                      "    y = plot_volume_mm3,",
-                      "    color = treatment,",
-                      "    group = plot_series",
-                      "  )",
-                      ") +",
-                      "  ggplot2::geom_line() +",
-                      "  ggplot2::geom_point() +",
-                      "  ggplot2::theme_classic() +",
-                      "  ggplot2::labs(",
-                      "    title = 'Custom tumor-growth plot',",
-                      "    x = 'Study day',",
-                      "    y = 'Tumor volume (mm³)',",
-                      "    color = 'Treatment'",
-                      "  )",
-                      sep = "\n"
+                    shiny::tags$p(
+                      "Enter R code that returns a ",
+                      shiny::tags$code("ggplot"),
+                      " object. The selected data are available as ",
+                      shiny::tags$code("dat"),
+                      "."
+                    ),
+
+                    shiny::textAreaInput(
+                      inputId = ns("custom_plot_code"),
+                      label = "Custom plot code",
+                      rows = 14,
+                      width = "100%",
+                      value = paste(
+                        "ggplot2::ggplot(",
+                        "  dat,",
+                        "  ggplot2::aes(",
+                        "    x = day,",
+                        "    y = plot_volume_mm3,",
+                        "    color = treatment,",
+                        "    group = plot_series",
+                        "  )",
+                        ") +",
+                        "  ggplot2::geom_line() +",
+                        "  ggplot2::geom_point() +",
+                        "  ggplot2::theme_classic() +",
+                        "  ggplot2::labs(",
+                        "    title = 'Custom tumor-growth plot',",
+                        "    x = 'Study day',",
+                        "    y = 'Tumor volume (mm³)',",
+                        "    color = 'Treatment'",
+                        "  )",
+                        sep = "\n"
+                      )
+                    ),
+
+                    shiny::actionButton(
+                      inputId = ns("run_custom_plot"),
+                      label = "Run custom plot",
+                      icon = shiny::icon("play"),
+                      class = "btn-primary"
                     )
-                  ),
-
-                  shiny::actionButton(
-                    inputId = ns("run_custom_plot"),
-                    label = "Run custom plot",
-                    icon = shiny::icon("play"),
-                    class = "btn-primary"
                   )
-                )
+                } else {
+                  shiny::wellPanel(
+                    shiny::h4("Custom R / ggplot code"),
+
+                    shiny::tags$p(
+                      "The custom-code panel is disabled. The code would ",
+                      "run on the server with the server's permissions, so ",
+                      "it is only offered when the app is started with ",
+                      shiny::tags$code("allow_custom_code = TRUE"),
+                      " (see ",
+                      shiny::tags$code("run_study_app()"),
+                      ")."
+                    )
+                  )
+                }
               )
             ),
 
@@ -573,10 +599,13 @@ plotting_ui <- function(id) {
 #'
 #' @param id Shiny module identifier.
 #' @param study A TumorModelProject object.
+#' @param allow_custom_code Logical. Must match `plotting_ui()`. When
+#'   `FALSE` (the default), submitting custom R code is refused server-side
+#'   even if a client sends it.
 #'
 #' @return Invisibly, NULL.
 #' @export
-plotting_server <- function(id, study) {
+plotting_server <- function(id, study, allow_custom_code = FALSE) {
   shiny::moduleServer(
     id,
     function(input, output, session) {
@@ -1257,11 +1286,24 @@ plotting_server <- function(id, study) {
         }
       )
 
-      # This intentionally permits interactive R code for trusted users.
-      # The final expression must return a ggplot object.
+      # This intentionally permits interactive R code for trusted users,
+      # but only when the app was explicitly started with
+      # allow_custom_code = TRUE. The final expression must return a ggplot
+      # object.
       custom_plot_object <- shiny::eventReactive(
         input$run_custom_plot,
         {
+          shiny::validate(
+            shiny::need(
+              isTRUE(allow_custom_code),
+              paste(
+                "Custom R code is disabled. Start the app with",
+                "`run_study_app(study, allow_custom_code = TRUE)`",
+                "to enable it for trusted users."
+              )
+            )
+          )
+
           dat <- custom_data()
 
           if (nrow(dat) == 0L) {

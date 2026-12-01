@@ -1,8 +1,10 @@
 #' Tumor Model Study Shiny Application UI
 #'
+#' @param allow_custom_code Logical passed to the plotting module.
+#'
 #' @return A Shiny UI object.
 #' @keywords internal
-study_app_ui <- function() {
+study_app_ui <- function(allow_custom_code = FALSE) {
   shiny::tagList(
     shiny::tags$head(
       shiny::tags$style(
@@ -63,7 +65,7 @@ study_app_ui <- function() {
         title = "Plots and analysis",
         value = "plots",
       
-        plotting_ui("plotting")
+        plotting_ui("plotting", allow_custom_code = allow_custom_code)
       )
         
     )
@@ -75,10 +77,17 @@ study_app_ui <- function() {
 #' @param output Shiny output object.
 #' @param session Shiny session object.
 #' @param study A TumorModelProject object.
+#' @param allow_custom_code Logical passed to the plotting module.
 #'
 #' @return Invisibly, NULL.
 #' @keywords internal
-study_app_server <- function(input, output, session, study) {
+study_app_server <- function(
+  input,
+  output,
+  session,
+  study,
+  allow_custom_code = FALSE
+) {
   if (!inherits(study, "TumorModelProject")) {
     stop(
       "`study` must be a TumorModelProject object.",
@@ -104,16 +113,25 @@ study_app_server <- function(input, output, session, study) {
 
   plotting_server(
     id = "plotting",
-    study = study
+    study = study,
+    allow_custom_code = allow_custom_code
   )
     
   shiny::observeEvent(input$stop_app, {
     shiny::showModal(
       shiny::modalDialog(
-        title = "Stop the Shiny app?",
+        title = "Close this app session?",
 
         shiny::tags$p(
-          "This will close the current Tumor Model Study application."
+          "This closes your current Tumor Model Study session."
+        ),
+
+        shiny::tags$p(
+          class = "text-muted small",
+          "The R process serving the app keeps running for other sessions; ",
+          "to stop it for everyone, interrupt the R session that called ",
+          shiny::tags$code("run_study_app()"),
+          " (Esc) or kill its job."
         ),
 
         footer = shiny::tagList(
@@ -121,7 +139,7 @@ study_app_server <- function(input, output, session, study) {
 
           shiny::actionButton(
             inputId = "confirm_stop_app",
-            label = "Stop app",
+            label = "Close session",
             icon = shiny::icon("power-off"),
             class = "btn-danger"
           )
@@ -130,9 +148,20 @@ study_app_server <- function(input, output, session, study) {
     )
   })
 
+  # shiny::stopApp() cannot stop an app bound with shinyApp() to a
+  # host/port: it only ends the current session. Close the session and say
+  # so instead of pretending to shut the server down.
   shiny::observeEvent(input$confirm_stop_app, {
     shiny::removeModal()
-    shiny::stopApp()
+
+    shiny::showNotification(
+      "Session closed. The R process still serves the app; interrupt the ",
+      "R session that called run_study_app() to stop it for everyone.",
+      type = "message",
+      duration = 10
+    )
+
+    session$close()
   })
 
   invisible(NULL)
@@ -146,10 +175,16 @@ study_app_server <- function(input, output, session, study) {
 #' entry. Drug/product and animal-treatment modules will be added separately.
 #'
 #' @param study A TumorModelProject object.
-#' @param host Host interface on which Shiny should listen.
+#' @param host Host interface on which Shiny should listen. The default
+#'   `"0.0.0.0"` exposes the app on every network interface (for example for
+#'   Open OnDemand proxying); use `"127.0.0.1"` for a private session.
 #' @param port Port on which Shiny should listen.
 #' @param proxy_base_url Optional Open OnDemand/Jupyter URL, excluding the
 #'   `/proxy/<port>/` portion.
+#' @param allow_custom_code Logical. If `TRUE`, the plotting tab offers a
+#'   custom R/ggplot code editor. The code executes on the server with the
+#'   server's permissions: enable only when every user who can reach the app
+#'   is trusted. Default `FALSE`.
 #'
 #' @return Invisibly, the result of [shiny::runApp()].
 #' @export
@@ -157,7 +192,8 @@ run_study_app <- function(
   study,
   host = "0.0.0.0",
   port = 3838,
-  proxy_base_url = NULL
+  proxy_base_url = NULL,
+  allow_custom_code = FALSE
 ) {
   if (!inherits(study, "TumorModelProject")) {
     stop(
@@ -183,14 +219,15 @@ run_study_app <- function(
   port <- as.integer(port)
 
   app <- shiny::shinyApp(
-    ui = study_app_ui(),
+    ui = study_app_ui(allow_custom_code = allow_custom_code),
 
     server = function(input, output, session) {
       study_app_server(
         input = input,
         output = output,
         session = session,
-        study = study
+        study = study,
+        allow_custom_code = allow_custom_code
       )
     }
   )

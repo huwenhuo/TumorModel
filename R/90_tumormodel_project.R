@@ -250,6 +250,27 @@ TumorModelProject <- R6::R6Class(
   )
 )
 
+# Internal: open the project's SQLite connection for package code (such as
+# the Shiny modules) that must run several public methods inside one
+# transaction via their `.con` arguments. Callers own the returned
+# connection and must disconnect it. Do not use this to run raw SQL: go
+# through the public methods, which keep validation and provenance intact.
+.tm_project_connect <- function(study) {
+  if (!inherits(study, "TumorModelProject")) {
+    stop("`study` must be a TumorModelProject object.", call. = FALSE)
+  }
+
+  study$.__enclos_env__$private$connect()
+}
+
+# Internal: bump the project's updated_at_utc from package code that
+# bypasses the per-method touch (bulk transactions).
+.tm_project_touch <- function(study) {
+  study$.__enclos_env__$private$touch_project()
+
+  invisible(study)
+}
+
 #' Create a New Tumor Model Study Project
 #'
 #' Creates a project folder and initializes its SQLite study database.

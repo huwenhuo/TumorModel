@@ -418,14 +418,28 @@ treatment_admin_server <- function(id, study) {
       # Reactive data
       # ---------------------------------------------------------------------
 
-      groups_data <- shiny::reactiveVal(study$treatment_groups())
-      regimens_data <- shiny::reactiveVal(study$treatment_group_regimens())
-      assignments_data <- shiny::reactiveVal(study$treatment_assignments())
-      doses_data <- shiny::reactiveVal(study$doses())
+      groups_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$treatment_groups(), "the treatment groups")
+      )
+      regimens_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$treatment_group_regimens(), "the treatment regimens")
+      )
+      assignments_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$treatment_assignments(), "the treatment assignments")
+      )
+      doses_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$doses(), "the dose records")
+      )
 
-      animals_data <- shiny::reactiveVal(study$animals())
-      treatments_data <- shiny::reactiveVal(study$treatments())
-      lots_data <- shiny::reactiveVal(study$drug_lots())
+      animals_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$animals(), "the animal roster")
+      )
+      treatments_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$treatments(), "the treatment catalog")
+      )
+      lots_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$drug_lots(), "the drug lots")
+      )
 
       regimen_to_remove <- shiny::reactiveVal(NULL)
 

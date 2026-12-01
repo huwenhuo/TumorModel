@@ -21,7 +21,11 @@ Imports:
     shiny,
     DT,
     ggplot2,
-    rhandsontable
+    rhandsontable,
+    readxl,
+    stats,
+    tools,
+    utils
 Suggests:
     devtools,
     testthat (>= 3.0.0)

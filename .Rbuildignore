@@ -1,4 +1,15 @@
 ^\.git$
 ^\.gitignore$
-^\.ipynb_checkpoints$
+^\.Rbuildignore$
 ^data-raw$
+^notebooks$
+^scripts$
+^examples$
+^tumorModel$
+^Rbak$
+^PLAN\.md$
+^.*\.tar\.gz$
+^.*\.ipynb$
+(^|/)\.ipynb_checkpoints$
+^.*\.csv$
+^.*\.xlsx?$

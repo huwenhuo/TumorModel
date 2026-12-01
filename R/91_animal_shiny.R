@@ -1,3 +1,21 @@
+# Read study data at module startup without letting one failed read crash
+# the whole application: return an empty frame and notify instead.
+# Shared by all study Shiny modules (defined here; this file loads first).
+.tm_shiny_safe_read <- function(expr, label) {
+  tryCatch(
+    expr,
+    error = function(e) {
+      shiny::showNotification(
+        paste0("Could not load ", label, ": ", conditionMessage(e)),
+        type = "error",
+        duration = 15
+      )
+
+      data.frame(stringsAsFactors = FALSE)
+    }
+  )
+}
+
 #' Animal, Tumor, and Measurement Shiny Module UI
 #'
 #' @param id Shiny module identifier.
@@ -263,9 +281,18 @@ animal_roster_server <- function(id, study) {
       # Reactive data and table proxies
       # ---------------------------------------------------------------------
 
-      animals_data <- shiny::reactiveVal(study$animals())
-      tumors_data <- shiny::reactiveVal(study$tumors())
-      measurements_data <- shiny::reactiveVal(study$tumor_measurements())
+      animals_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$animals(), "the animal roster")
+      )
+      tumors_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$tumors(), "the tumor list")
+      )
+      measurements_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(
+          study$tumor_measurements(),
+          "the tumor measurements"
+        )
+      )
 
       draft_animals <- shiny::reactiveVal(NULL)
       draft_measurements <- shiny::reactiveVal(NULL)
@@ -1100,28 +1127,36 @@ animal_roster_server <- function(id, study) {
 
         saved_count <- 0L
 
+        # Single transaction: the whole day's measurements land together
+        # or not at all, so a bad row cannot leave a half-saved day.
         success <- tryCatch(
           {
-            for (i in rows_to_save) {
-              study$add_tumor_measurement(
-                tumor_pk = draft$tumor_pk[[i]],
-                measurement_date = measurement_date,
-                length_mm = draft$dimension_1_mm[[i]],
-                width_mm = draft$dimension_2_mm[[i]],
-                notes = draft$notes[[i]]
-              )
+            con <- .tm_project_connect(study)
+            on.exit(DBI::dbDisconnect(con), add = TRUE)
 
-              saved_count <- saved_count + 1L
-            }
+            DBI::dbWithTransaction(con, {
+              for (i in rows_to_save) {
+                study$add_tumor_measurement(
+                  tumor_pk = draft$tumor_pk[[i]],
+                  measurement_date = measurement_date,
+                  length_mm = draft$dimension_1_mm[[i]],
+                  width_mm = draft$dimension_2_mm[[i]],
+                  notes = draft$notes[[i]],
+                  .con = con
+                )
+
+                saved_count <- saved_count + 1L
+              }
+            })
+
+            .tm_project_touch(study)
 
             TRUE
           },
           error = function(e) {
             shiny::showNotification(
               paste0(
-                "Saving stopped after ",
-                saved_count,
-                " measurement(s): ",
+                "No measurements were saved: ",
                 conditionMessage(e)
               ),
               type = "error",

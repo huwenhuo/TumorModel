@@ -471,10 +471,18 @@ drug_catalog_server <- function(id, study) {
       # Reactive data
       # ---------------------------------------------------------------------
 
-      drugs_data <- shiny::reactiveVal(study$drugs())
-      products_data <- shiny::reactiveVal(study$drug_products())
-      lots_data <- shiny::reactiveVal(study$drug_lots())
-      treatments_data <- shiny::reactiveVal(study$treatments())
+      drugs_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$drugs(), "the drug catalog")
+      )
+      products_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$drug_products(), "the drug products")
+      )
+      lots_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$drug_lots(), "the drug lots")
+      )
+      treatments_data <- shiny::reactiveVal(
+        .tm_shiny_safe_read(study$treatments(), "the treatment catalog")
+      )
 
       lot_to_delete <- shiny::reactiveVal(NULL)
       treatment_to_delete <- shiny::reactiveVal(NULL)
