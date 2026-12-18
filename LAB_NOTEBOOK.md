@@ -64,9 +64,8 @@ Plan: `PLAN.md` (revision plan). Downstream reference copy + real study data:
   dropped the stray `RoxygenNote: 7.3.2` a 7.3.2 run had added.
 - `.gitignore`: added `*.rdata` (a workspace export in `tumorModel/` was
   slipping past the `.RData` rule).
-- Tracked: `notebooks/` (relocated `00_add_database.ipynb`), `tumorModel/`
-  downstream reference copy (code + notebooks only — study databases,
-  CSVs, spreadsheets, `.rdata` stay gitignored), and this notebook.
+- Tracked: `notebooks/` (relocated `00_add_database.ipynb`) and this
+  notebook.
 - First `R CMD check` (no-manual) over the tree including the 12-17 modules:
   0 errors / 0 warnings / 1 note — undefined global `.data` (tidy-eval
   pronoun in the new plot modules). Fixed with
@@ -74,6 +73,11 @@ Plan: `PLAN.md` (revision plan). Downstream reference copy + real study data:
   only `LAB_NOTEBOOK.md` as an unrecognized top-level file; excluded it via
   `.Rbuildignore` (like `PLAN.md`) — final check 0 errors / 0 warnings /
   0 notes.
-- Next steps: push `main` to `origin` when ready (note: the downstream
-  `.ipynb` files carry embedded outputs); consider `experiments/` +
-  Makefile scaffolding only if bench logs start landing in this repo.
+- Pushed `main` to `origin` (`4bf6497..8a0128f`).
+- Correction (same day): per user request the `tumorModel/` reference copy
+  was removed from GitHub — commit `65707af` was dropped from history
+  (rebase; the two later commits did not touch it) and `main` force-pushed.
+  `tumorModel/` is now fully gitignored; the on-disk reference copy is
+  unchanged (restored from a pre-rebase backup, listing + sizes verified).
+- Next steps: consider `experiments/` + Makefile scaffolding only if bench
+  logs start landing in this repo.
