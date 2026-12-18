@@ -168,6 +168,15 @@ TumorModelProject <- R6::R6Class(
       
     .tm_plot_public_methods, 
 
+    # This list is defined in R/09_spider_plot.R.
+    .tm_spider_public_methods,
+
+    # Defined in R/10_aligned_plot.R (aligned spider / median / fit family).
+    .tm_aligned_public_methods,
+
+    # Defined in R/11_measurement_correction.R (transcription fixes).
+    .tm_correction_public_methods,
+
     list(
       #' @description Print a Tumor Model Project Summary
       #'
