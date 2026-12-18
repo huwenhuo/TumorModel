@@ -41,6 +41,7 @@ exports/
 *.csv
 *.xlsx
 *.xls
+*.rdata
 
 # Secrets/configuration
 .env

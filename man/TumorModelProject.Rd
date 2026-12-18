@@ -81,6 +81,15 @@ Study data are stored in a SQLite database in the study folder.
     \item \href{#method-TumorModelProject-data_survival}{\code{TumorModelProject$data_survival()}}
     \item \href{#method-TumorModelProject-data_logrank}{\code{TumorModelProject$data_logrank()}}
     \item \href{#method-TumorModelProject-plot_survival}{\code{TumorModelProject$plot_survival()}}
+    \item \href{#method-TumorModelProject-plot_spider_tumors}{\code{TumorModelProject$plot_spider_tumors()}}
+    \item \href{#method-TumorModelProject-plot_spider_tumors_faceted}{\code{TumorModelProject$plot_spider_tumors_faceted()}}
+    \item \href{#method-TumorModelProject-plot_spider_median}{\code{TumorModelProject$plot_spider_median()}}
+    \item \href{#method-TumorModelProject-aligned_tumor_points}{\code{TumorModelProject$aligned_tumor_points()}}
+    \item \href{#method-TumorModelProject-plot_spider_aligned}{\code{TumorModelProject$plot_spider_aligned()}}
+    \item \href{#method-TumorModelProject-plot_median_aligned}{\code{TumorModelProject$plot_median_aligned()}}
+    \item \href{#method-TumorModelProject-plot_median_fit}{\code{TumorModelProject$plot_median_fit()}}
+    \item \href{#method-TumorModelProject-plot_arm_compare}{\code{TumorModelProject$plot_arm_compare()}}
+    \item \href{#method-TumorModelProject-correct_tumor_measurements}{\code{TumorModelProject$correct_tumor_measurements()}}
     \item \href{#method-TumorModelProject-initialize}{\code{TumorModelProject$new()}}
     \item \href{#method-TumorModelProject-project_info}{\code{TumorModelProject$project_info()}}
     \item \href{#method-TumorModelProject-model_setup}{\code{TumorModelProject$model_setup()}}
@@ -1082,6 +1091,176 @@ Study data are stored in a SQLite database in the study folder.
   end_label_offset_days = NULL,
   control_group = NULL,
   show_logrank = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TumorModelProject-plot_spider_tumors"></a>}}
+\if{latex}{\out{\hypertarget{method-TumorModelProject-plot_spider_tumors}{}}}
+\subsection{\code{TumorModelProject$plot_spider_tumors()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TumorModelProject$plot_spider_tumors(
+  study_start_date,
+  cap_volume_mm3 = NULL,
+  treatment_order = NULL,
+  exclude_animal_ids = NULL,
+  require_treatment = TRUE,
+  show_treatment_start = TRUE,
+  font_family = "Helvetica"
+)}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TumorModelProject-plot_spider_tumors_faceted"></a>}}
+\if{latex}{\out{\hypertarget{method-TumorModelProject-plot_spider_tumors_faceted}{}}}
+\subsection{\code{TumorModelProject$plot_spider_tumors_faceted()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TumorModelProject$plot_spider_tumors_faceted(
+  study_start_date,
+  cap_volume_mm3 = NULL,
+  treatment_order = NULL,
+  exclude_animal_ids = NULL,
+  require_treatment = TRUE,
+  show_treatment_start = TRUE,
+  ncol = 4L,
+  font_family = "Helvetica"
+)}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TumorModelProject-plot_spider_median"></a>}}
+\if{latex}{\out{\hypertarget{method-TumorModelProject-plot_spider_median}{}}}
+\subsection{\code{TumorModelProject$plot_spider_median()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TumorModelProject$plot_spider_median(
+  study_start_date,
+  cap_volume_mm3 = NULL,
+  treatment_order = NULL,
+  exclude_animal_ids = NULL,
+  require_treatment = TRUE,
+  show_treatment_start = TRUE,
+  ncol = 4L,
+  facet_by_treatment = TRUE,
+  show_iqr = TRUE,
+  font_family = "Helvetica"
+)}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TumorModelProject-aligned_tumor_points"></a>}}
+\if{latex}{\out{\hypertarget{method-TumorModelProject-aligned_tumor_points}{}}}
+\subsection{\code{TumorModelProject$aligned_tumor_points()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TumorModelProject$aligned_tumor_points(
+  study_start_date,
+  cap_volume_mm3 = NULL,
+  first_dose_day = 10,
+  zero_day = 6,
+  n_grid_slots = 12L,
+  exclude_animal_ids = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TumorModelProject-plot_spider_aligned"></a>}}
+\if{latex}{\out{\hypertarget{method-TumorModelProject-plot_spider_aligned}{}}}
+\subsection{\code{TumorModelProject$plot_spider_aligned()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TumorModelProject$plot_spider_aligned(
+  study_start_date,
+  cap_volume_mm3 = NULL,
+  first_dose_day = 10,
+  zero_day = 6,
+  n_grid_slots = 12L,
+  exclude_animal_ids = NULL,
+  label_animals = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TumorModelProject-plot_median_aligned"></a>}}
+\if{latex}{\out{\hypertarget{method-TumorModelProject-plot_median_aligned}{}}}
+\subsection{\code{TumorModelProject$plot_median_aligned()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TumorModelProject$plot_median_aligned(
+  study_start_date,
+  cap_volume_mm3 = NULL,
+  first_dose_day = 10,
+  zero_day = 6,
+  n_grid_slots = 12L,
+  exclude_animal_ids = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TumorModelProject-plot_median_fit"></a>}}
+\if{latex}{\out{\hypertarget{method-TumorModelProject-plot_median_fit}{}}}
+\subsection{\code{TumorModelProject$plot_median_fit()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TumorModelProject$plot_median_fit(
+  study_start_date,
+  cap_volume_mm3 = NULL,
+  first_dose_day = 10,
+  zero_day = 6,
+  n_grid_slots = 12L,
+  exclude_animal_ids = NULL,
+  n_fit_doses = 3L
+)}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TumorModelProject-plot_arm_compare"></a>}}
+\if{latex}{\out{\hypertarget{method-TumorModelProject-plot_arm_compare}{}}}
+\subsection{\code{TumorModelProject$plot_arm_compare()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TumorModelProject$plot_arm_compare(
+  arms,
+  study_start_date,
+  cap_volume_mm3 = NULL,
+  first_dose_day = 10,
+  zero_day = 6,
+  n_grid_slots = 12L,
+  exclude_animal_ids = NULL,
+  fit_mode = "individual"
+)}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TumorModelProject-correct_tumor_measurements"></a>}}
+\if{latex}{\out{\hypertarget{method-TumorModelProject-correct_tumor_measurements}{}}}
+\subsection{\code{TumorModelProject$correct_tumor_measurements()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TumorModelProject$correct_tumor_measurements(
+  corrections,
+  confirm_write = FALSE,
+  user_id = .tm_default_user_id()
 )}
     \if{html}{\out{</div>}}
   }
