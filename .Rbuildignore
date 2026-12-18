@@ -8,6 +8,7 @@
 ^tumorModel$
 ^Rbak$
 ^PLAN\.md$
+^LAB_NOTEBOOK\.md$
 ^.*\.tar\.gz$
 ^.*\.ipynb$
 (^|/)\.ipynb_checkpoints$
