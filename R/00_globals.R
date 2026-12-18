@@ -5,6 +5,7 @@
 #' @importFrom R6 R6Class
 #' @importFrom readxl read_excel
 #' @importFrom tools file_ext
+#' @importFrom ggplot2 .data
 NULL
 
 # ggplot2 non-standard-evaluation column names.
